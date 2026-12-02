@@ -1,7 +1,27 @@
-# Neo ECO Prototype - 1.20.1 line
+<div align="center">
 
-A separate project for Minecraft **1.20.1 / MinecraftForge 47.4.20**. It is a trimmed port of the
-1.21.1 addon in `F:/neoecoSimplify`, not a second copy of it: the two lines evolve independently.
+<img src="docs/images/readme-logo.png" alt="Neo ECO Prototype logo" width="720" style="max-width: 100%;">
+
+# Neo ECO Prototype — 1.20.1
+
+**L1 storage, crafting and computation for Neo ECO AE Extension on Forge.**
+
+<a href="https://github.com/reliqwq/NeoECOPrototype1201/releases"><img src="https://img.shields.io/github/v/release/reliqwq/NeoECOPrototype1201?style=for-the-badge&amp;logo=github&amp;label=Release" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/Minecraft-1.20.1-1bd96a?style=for-the-badge" alt="Minecraft 1.20.1">
+<img src="https://img.shields.io/badge/Forge-47.4.20-f16436?style=for-the-badge" alt="Forge 47.4.20">
+<img src="https://img.shields.io/badge/Java-17-e76f00?style=for-the-badge" alt="Java 17">
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-a31f34?style=for-the-badge" alt="GPL-3.0-only"></a>
+
+**English** · [1.21.1 / NeoForge line](https://github.com/reliqwq/NeoECOPrototype)
+
+</div>
+
+---
+
+An unofficial, trimmed port for Minecraft **1.20.1 / MinecraftForge 47.4.20**. It is not a second
+copy of the 1.21.1 addon: the two lines evolve independently.
+
+**[Releases](https://github.com/reliqwq/NeoECOPrototype1201/releases)** · **[Documentation](docs/README.md)** · **[KubeJS guide](docs/guides/kubejs.md)** · **[Report an issue](https://github.com/reliqwq/NeoECOPrototype1201/issues)** · **[Contributing](CONTRIBUTING.md)**
 
 ## Toolchain
 
@@ -10,7 +30,8 @@ A separate project for Minecraft **1.20.1 / MinecraftForge 47.4.20**. It is a tr
 | Loader | MinecraftForge 47.4.20 | NeoForge 21.1.251 |
 | Minecraft / Java | 1.20.1 / 17 | 1.21.1 / 21 |
 | AE2 | 15.4.10 | 19.2.17 |
-| eco (Neo ECO AE Extension) | 20.5.10, the published 1.20.1 build (Modrinth) | 21.2.13 (compile baseline = runtime floor) |
+| eco (Neo ECO AE Extension) | 20.5.10, the published 1.20.1 build (Modrinth) | 21.3.0 (compile baseline = runtime floor) |
+| LDLib | v1, runtime-only | LDLib2 2.2.40 |
 | GuideME | 20.1.14 | 21.1.1 |
 
 Gradle 8.12.1 + ForgeGradle 6.0.54, `mappings channel: 'official'`. The JDK 17 lives outside the

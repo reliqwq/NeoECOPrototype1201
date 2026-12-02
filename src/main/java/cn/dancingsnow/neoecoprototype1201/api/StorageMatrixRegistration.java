@@ -14,7 +14,7 @@ import java.util.function.Supplier;
  *
  * <p>It lives in {@code api/} and names {@link SimplifyStorageCellItem} on purpose: this mirrors the
  * 1.21.1 line's one documented layer exception, because the method is advertised to pack authors in
- * {@code docs/kubejs.md} and a factory has to name the concrete item it builds.
+ * {@code docs/guides/kubejs.md} and a factory has to name the concrete item it builds.
  *
  * <p>Ported from the 1.21.1 line with this line's registry shapes: a Forge {@link DeferredRegister}
  * in, a {@link RegistryObject} out. The {@code infinite} half stays unported - this line's infinite
