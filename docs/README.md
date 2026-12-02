@@ -9,6 +9,7 @@
 
 ## 机制与接口
 
+- [eco 20.5.10 的 API 差异](internals/eco-20.5-api-differences.md) — 移植时量过的形状差，换基线要重读。
 - [给上游要 API 的请求格式](internals/upstream-api-request-format.md) — 正文五段怎么写、长证据留哪。
 - 工程约束、版本地板、可移植边界在 [AGENTS.md](../AGENTS.md)；工具链、eco 20.5.10 的 API
   差异与产物名在 [README.md](../README.md)。

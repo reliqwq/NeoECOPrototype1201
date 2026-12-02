@@ -59,7 +59,7 @@ The addon is required on **both client and server**. Release jars do not bundle 
 ## Engineering details
 
 <details>
-<summary>Scope, toolchain, API differences, art policy and build</summary>
+<summary>Scope, toolchain, art policy and build</summary>
 
 ### Scope
 
@@ -90,18 +90,6 @@ Gradle 8.12.1 + ForgeGradle 6.0.54, `mappings channel: 'official'`. JDK 17 is ou
 `mods.toml` floors it at `[20.5.10,)` — the compile baseline is also the player floor. LDLib v1 is
 mandatory in eco's own metadata; Registrate must **not** be added because the published eco jar
 already embeds it. A green `compileJava` is the API evidence.
-
-### Confirmed API differences (measured on 20.5.10)
-
-- `ECOCellType` is `record(Component desc, int typeCount, boolean visible)` with a matching builder.
-- `ECOStorageCellItem` takes `(Properties, IECOTier, AEKeyType, Supplier<ECOCellType>, long bytes,
-  int bytesPerType, double idleDrain)`; `totalTypes` lives in the cell type, not the constructor.
-- `ECOStorageCellItem.Handler.INSTANCE` handles every subclass; adding our own handler would shadow
-  repository release.
-- `NEBlockEntity` has no `writeUiSyncTag` / `readUiSyncTag`; client state rides on update tags.
-- `NEClusterCalculator` requires `casing()`; `validateBlockLine` returns `Optional<BlockPos>`.
-- `NEItemColors.getCellColor(ItemStack, int)` registers on `RegisterColorHandlersEvent.Item`.
-- `IFixedBlockEntityRenderer` lives in `client.rendering`; `tessellateModel` takes no block entity.
 
 ### Art asset policy
 

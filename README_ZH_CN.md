@@ -56,7 +56,7 @@ Minecraft **1.20.1 / MinecraftForge 47.4.20**。两条线独立演化，不是�
 ## 进阶说明
 
 <details>
-<summary>范围、工具链、API 差异、美术策略与构建</summary>
+<summary>范围、工具链、美术策略与构建</summary>
 
 ### 内容范围
 
@@ -84,17 +84,6 @@ Gradle 8.12.1 + ForgeGradle 6.0.54，`mappings channel: 'official'`。JDK 17 不
 （`gradle.properties` 用绝对路径指向它）。eco 从 Maven 解析并过 `fg.deobf`，`mods.toml`
 把它钉在 `[20.5.10,)` —— 编译基线同时也是玩家运行下限。eco 自己的元数据强制要求 LDLib v1；
 **不要**再加 Registrate，已发布的 eco jar 里已经带了一份。绿色 `compileJava` 就是 API 证据。
-
-### 已确认的 API 差异（在 20.5.10 上量过）
-
-- `ECOCellType` 是 `record(Component desc, int typeCount, boolean visible)`，构造与 builder 同形。
-- `ECOStorageCellItem` 的构造子是 `(Properties, IECOTier, AEKeyType, Supplier<ECOCellType>,
-  long bytes, int bytesPerType, double idleDrain)`；`totalTypes` 在 cell type 里，不在构造参数里。
-- `ECOStorageCellItem.Handler.INSTANCE` 处理所有子类；再注册我们自己的 handler 会盖掉仓库释放。
-- `NEBlockEntity` 没有 `writeUiSyncTag` / `readUiSyncTag`；客户端状态走更新 tag。
-- `NEClusterCalculator` 要求 `casing()`；`validateBlockLine` 返回 `Optional<BlockPos>`。
-- `NEItemColors.getCellColor(ItemStack, int)` 注册在 `RegisterColorHandlersEvent.Item`。
-- `IFixedBlockEntityRenderer` 在 `client.rendering`；`tessellateModel` 不再收 block entity。
 
 ### 美术资源策略
 
