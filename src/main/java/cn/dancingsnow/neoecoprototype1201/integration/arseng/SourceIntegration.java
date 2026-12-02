@@ -15,7 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -38,7 +37,6 @@ public final class SourceIntegration {
     /** The same type budget every L1 medium carries. */
     private static final int TOTAL_TYPES = 256;
 
-    public static final List<RegistryObject<Item>> TAB_ITEMS = new ArrayList<>();
     /** The five cells only, in {@code SOURCE_RUNGS} order, for the client's model ladder and tint list. */
     public static final List<RegistryObject<Item>> CELLS = Registration.SOURCE_CELLS;
 
@@ -77,14 +75,14 @@ public final class SourceIntegration {
     }
 
     private void register(DeferredRegister<Item> items) {
-        TAB_ITEMS.add(items.register("simplify_source_storage_matrix_housing",
+        Registration.SOURCE_TAB_ITEMS.add(items.register("simplify_source_storage_matrix_housing",
                 () -> new Item(new Item.Properties())));
-        TAB_ITEMS.add(items.register("simplify_source_growing_cell",
+        Registration.SOURCE_TAB_ITEMS.add(items.register("simplify_source_growing_cell",
                 () -> new SimplifySingularityCellItem(new Item.Properties().stacksTo(1), SOURCE)));
         for (int i = 0; i < RUNG_NAMES.length; i++) {
             final long bytes = RUNG_BYTES[i];
             final int types = TOTAL_TYPES;
-            TAB_ITEMS.add(addCell(items, "simplify_source_storage_cell_" + RUNG_NAMES[i],
+            Registration.SOURCE_TAB_ITEMS.add(addCell(items, "simplify_source_storage_cell_" + RUNG_NAMES[i],
                     () -> new cn.dancingsnow.neoecoprototype1201.PrototypeCellItem(
                             new Item.Properties().stacksTo(1), sourceKeyType(),
                             SourceIntegration::sourceCellType, bytes, types)));

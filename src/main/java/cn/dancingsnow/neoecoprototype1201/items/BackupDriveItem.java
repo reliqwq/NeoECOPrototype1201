@@ -157,13 +157,16 @@ public class BackupDriveItem extends Item {
             int poured = 0;
             int dropped = 0;
             for (ItemStack stack : contents) {
-                if (player.getInventory().add(stack.copy())) {
-                    poured += stack.getCount();
+                ItemStack remaining = stack.copy();
+                // Inventory.add mutates this copy to the remainder and returns true even for a partial insert.
+                player.getInventory().add(remaining);
+                poured += stack.getCount() - remaining.getCount();
+                if (remaining.isEmpty()) {
                     continue;
                 }
-                dropped += stack.getCount();
+                dropped += remaining.getCount();
                 var drop = new ItemEntity(level, player.getX(), player.getEyeY(), player.getZ(),
-                        stack.copy());
+                        remaining);
                 // Ten ticks, so a stack that just fell out cannot go straight back into the hand that
                 // threw it while the bag is still being held.
                 drop.setPickUpDelay(10);

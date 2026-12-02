@@ -51,15 +51,15 @@ public final class NeoECOPrototypeServerConfig {
         builder.push("processor_assembler");
         DERIVE_PROCESSOR_RECIPES_FROM_INSCRIBER = builder
                 .comment("Whether EC9 accepts recipes derived from AE2 inscriber recipes. Default: true.",
-                        "Changes apply after /reload.",
+                        "Changes apply after restarting the server.",
                         "EC9 是否接受从 AE2 压印器配方推导的配方。默认 true。",
-                        "改动后执行 /reload 生效。")
+                        "改动后请重启服务端生效。")
                 .define("derive_processor_recipes_from_inscriber", true);
         DISABLED_PROCESSOR_RECIPES = builder
                 .comment("Processor output IDs disabled in both declared and inscriber-derived recipes. Default: [].",
-                        "Example: [\"ae2:logic_processor\"]. Changes apply after /reload.",
+                        "Example: [\"ae2:logic_processor\"]. Changes apply after restarting the server.",
                         "同时禁用声明配方与压印器推导配方的产物 ID。默认 []。",
-                        "示例：[\"ae2:logic_processor\"]。改动后执行 /reload 生效。")
+                        "示例：[\"ae2:logic_processor\"]。改动后请重启服务端生效。")
                 .defineListAllowEmpty("disabled_processor_recipes", List::of,
                         value -> value instanceof String id && ResourceLocation.tryParse(id) != null);
         PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE = builder

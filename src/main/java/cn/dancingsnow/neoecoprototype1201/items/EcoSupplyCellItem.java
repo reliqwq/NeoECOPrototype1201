@@ -10,6 +10,7 @@ import cn.dancingsnow.neoecoae.items.ECOInfiniteResourceCellItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -40,16 +41,26 @@ public final class EcoSupplyCellItem extends ECOInfiniteResourceCellItem {
     private final List<Supplier<AEKey>> records;
     private final String ownerId;
     @Nullable
+    private final ResourceLocation driveModel;
+    @Nullable
     private List<AEKey> resolved;
     @Nullable
     private Set<AEKeyType> resolvedTypes;
     private boolean failureLogged;
 
     public EcoSupplyCellItem(Item.Properties properties, IECOTier tier, Supplier<ECOCellType> cellType,
-                             List<Supplier<AEKey>> records, String tooltipGroup, String ownerId) {
+                             List<Supplier<AEKey>> records, String tooltipGroup, String ownerId,
+                             @Nullable ResourceLocation driveModel) {
         super(properties, tier, cellType, List.of(), tooltipGroup);
         this.records = List.copyOf(records);
         this.ownerId = ownerId;
+        this.driveModel = driveModel;
+    }
+
+    /** Drive-render model override from the script, or null for eco's default model. */
+    @Nullable
+    public ResourceLocation getDriveModel() {
+        return driveModel;
     }
 
     private List<AEKey> resolve() {

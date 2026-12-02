@@ -1157,6 +1157,69 @@ def java_without_comments(text):
     return "".join(out)
 
 
+def check_runtime_wiring():
+    def java(rel):
+        return java_without_comments(open(os.path.join(JAVA_DIR, *rel.split("/")), encoding="utf-8").read())
+
+    backup = java("items/BackupDriveItem.java")
+    if not re.search(r"ItemStack\s+remaining\s*=\s*stack\.copy\(\)", backup):
+        problems.append("runtime: backup drive must keep Inventory.add's mutated remainder")
+    if "player.getInventory().add(remaining)" not in backup:
+        problems.append("runtime: backup drive must insert the remainder copy, not the original stack")
+    if not re.search(r"new ItemEntity\([^;]*\bremaining\)", backup, re.S):
+        problems.append("runtime: backup drive must drop only the remaining stack")
+
+    registration = java("Registration.java")
+    if not re.search(r"List<RegistryObject<Item>>\s+SOURCE_TAB_ITEMS", registration):
+        problems.append("runtime: source family needs a common SOURCE_TAB_ITEMS list")
+    if "SOURCE_TAB_ITEMS.forEach(item -> output.accept(item.get()))" not in registration:
+        problems.append("runtime: main creative tab does not output SOURCE_TAB_ITEMS")
+    source = java("integration/arseng/SourceIntegration.java")
+    for name in ("simplify_source_storage_matrix_housing", "simplify_source_growing_cell"):
+        if f'Registration.SOURCE_TAB_ITEMS.add(items.register("{name}"' not in source:
+            problems.append(f"runtime: source tab is missing {name}")
+    if 'Registration.SOURCE_TAB_ITEMS.add(addCell(items, "simplify_source_storage_cell_"' not in source:
+        problems.append("runtime: source cell ladder is missing from SOURCE_TAB_ITEMS")
+    rungs = re.search(r'RUNG_NAMES\s*=\s*\{([^}]*)\}', source)
+    rung_count = len(re.findall(r'"[^"]+"', rungs.group(1))) if rungs else 0
+    if rung_count != 5:
+        problems.append(f"runtime: source tab must publish five cell rungs, found {rung_count}")
+    if re.search(r"\bTAB_ITEMS\b", source):
+        problems.append("runtime: SourceIntegration must publish through Registration's common list")
+
+    supply = java("items/EcoSupplyCellItem.java")
+    if "private final ResourceLocation driveModel" not in supply or "getDriveModel()" not in supply:
+        problems.append("runtime: EcoSupplyCellItem must retain its scripted drive model")
+    builder = java("integration/kubejs/EcoSupplyCellBuilder.java")
+    if not re.search(r"this\.id\.toString\(\),\s*this\.driveModel\)", builder):
+        problems.append("runtime: EcoSupplyCellBuilder does not pass its drive model into the item")
+    client = java("integration/kubejs/ScriptedMatrixClientModels.java")
+    mapping = client.split("public static void registerCellModels", 1)[1].split(
+        "public static void registerAdditionalModels", 1)[0]
+    if "EcoSupplyCellItem" in mapping:
+        problems.append("runtime: EcoSupplyCellBuilder must remain the sole owner of its default drive model")
+    additional = client.split("public static void registerAdditionalModels", 1)[1].split(
+        "public static int registerScriptedCellModels", 1)[0]
+    if ("item instanceof EcoSupplyCellItem supply" not in additional
+            or "event.register(supply.getDriveModel())" not in additional):
+        problems.append("runtime: custom eco supply drive models are not registered as additional models")
+
+    config = open(os.path.join(JAVA_DIR, "config", "NeoECOPrototypeServerConfig.java"),
+                  encoding="utf-8").read()
+    assembler = config.split('builder.push("processor_assembler")', 1)[1].split("builder.pop();", 1)[0]
+    if any(promise in assembler for promise in (
+            "Changes apply after /reload", "改动后执行 /reload 生效")):
+        problems.append("runtime: EC9 SERVER config still promises /reload")
+    if "Changes apply after restarting the server." not in assembler or "改动后请重启服务端生效" not in assembler:
+        problems.append("runtime: EC9 SERVER config must explain the restart requirement in both languages")
+    changelog = open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(RES))),
+                                  "CHANGELOG.md"), encoding="utf-8").read()
+    if "配方禁用项会在 `/reload` 后生效" in changelog or "不会重载 Forge SERVER 配置" not in changelog:
+        problems.append("runtime: CHANGELOG still gives the wrong SERVER config reload advice")
+    print(f"runtime wiring: backup remainder, {2 + rung_count} source tab items,"
+          " supply-cell model bake and SERVER restart docs checked")
+
+
 def check_optional_integration_isolation():
     """eco's @Integration gate only works if ordinary code never resolves its entry class.
 
@@ -1209,6 +1272,7 @@ def main():
     check_cold_content()
     check_jade_keys()
     check_slot_count()
+    check_runtime_wiring()
     check_optional_integration_isolation()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))
     for name in nodes:

@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoprototype1201.integration.kubejs;
 
 import cn.dancingsnow.neoecoae.api.ECOCellModels;
 import cn.dancingsnow.neoecoprototype1201.items.CustomInfiniteCellItem;
+import cn.dancingsnow.neoecoprototype1201.items.EcoSupplyCellItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.ModelEvent;
@@ -15,7 +16,7 @@ public final class ScriptedMatrixClientModels {
     private ScriptedMatrixClientModels() {
     }
 
-    /** Register the eco default cell model or each script's explicit override. */
+    /** Register explicit custom-infinite overrides, falling back to the caller's default model. */
     public static void registerCellModels(ResourceLocation defaultModel) {
         for (var item : BuiltInRegistries.ITEM) {
             if (item instanceof CustomInfiniteCellItem custom) {
@@ -31,6 +32,9 @@ public final class ScriptedMatrixClientModels {
         for (var item : BuiltInRegistries.ITEM) {
             if (item instanceof CustomInfiniteCellItem custom && custom.getDriveModel() != null) {
                 event.register(custom.getDriveModel());
+            }
+            if (item instanceof EcoSupplyCellItem supply && supply.getDriveModel() != null) {
+                event.register(supply.getDriveModel());
             }
         }
     }

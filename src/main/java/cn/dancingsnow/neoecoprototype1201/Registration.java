@@ -168,6 +168,7 @@ public final class Registration {
      */
     public static final List<RegistryObject<Item>> OMNI_TAB_ITEMS = new ArrayList<>();
     public static final List<RegistryObject<Item>> OMNI_CELLS = new ArrayList<>();
+    public static final List<RegistryObject<Item>> SOURCE_TAB_ITEMS = new ArrayList<>();
     public static final List<RegistryObject<Item>> SOURCE_CELLS = new ArrayList<>();
 
     /** The pigmee easter-egg housing; see its own class for what 1.20.1 cannot carry across. */
@@ -421,6 +422,7 @@ public final class Registration {
                         // Empty without OmniCells: eco's IntegrationManager only constructs the
                         // integration behind its gate, and that integration fills this common list.
                         OMNI_TAB_ITEMS.forEach(item -> output.accept(item.get()));
+                        SOURCE_TAB_ITEMS.forEach(item -> output.accept(item.get()));
                         output.accept(SIMPLIFY_STRUCTURE_EXPANSION_CARD.get());
                         output.accept(BACKUP_DRIVE.get());
                         output.accept(PIGMEE_STORAGE_MATRIX_HOUSING.get());

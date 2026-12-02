@@ -142,7 +142,8 @@ public final class EcoSupplyCellBuilder extends ItemBuilder {
                 SimplifyStorageCellItem::getItemCellType,
                 this.records,
                 TOOLTIP_GROUP,
-                this.id.toString());
+                this.id.toString(),
+                this.driveModel);
         ECOCellModels.register(item, this.driveModel == null ? DEFAULT_DRIVE_MODEL : this.driveModel);
         return item;
     }
