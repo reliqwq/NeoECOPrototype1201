@@ -12,13 +12,14 @@
 <img src="https://img.shields.io/badge/Java-17-e76f00?style=for-the-badge" alt="Java 17">
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-a31f34?style=for-the-badge" alt="GPL-3.0-only"></a>
 
-**English** · [1.21.1 / NeoForge line](https://github.com/reliqwq/NeoECOPrototype)
+[English](README.md) · [简体中文](README_ZH_CN.md)
 
 </div>
 
 ---
 
-An unofficial, trimmed port of the 1.21.1 addon for Minecraft **1.20.1 / MinecraftForge 47.4.20**.
+An unofficial, trimmed port of the [1.21.1 addon](https://github.com/reliqwq/NeoECOPrototype)
+for Minecraft **1.20.1 / MinecraftForge 47.4.20**.
 It is not a second copy: the two lines evolve independently.
 
 **[Releases](https://github.com/reliqwq/NeoECOPrototype1201/releases)** · **[Documentation](docs/README.md)** · **[KubeJS guide](docs/guides/kubejs.md)** · **[Report an issue](https://github.com/reliqwq/NeoECOPrototype1201/issues)** · **[Contributing](CONTRIBUTING.md)**
