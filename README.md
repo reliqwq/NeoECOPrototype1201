@@ -59,7 +59,7 @@ The addon is required on **both client and server**. Release jars do not bundle 
 ## Engineering details
 
 <details>
-<summary>Scope, toolchain, art policy and build</summary>
+<summary>Scope, art policy and build</summary>
 
 ### Scope
 
@@ -74,23 +74,6 @@ and eco's fast path (`ECOFastPathFacade`). The workstation card stays out becaus
 hard-codes its workstation-module and recipe-adapter gates. Unfinished Grette items and cryotheum
 ores are registered but hidden or non-generating.
 
-### Toolchain
-
-| | this line | the 1.21.1 line |
-|---|---|---|
-| Loader | MinecraftForge 47.4.20 | NeoForge 21.1.251 |
-| Minecraft / Java | 1.20.1 / 17 | 1.21.1 / 21 |
-| AE2 | 15.4.10 | 19.2.17 |
-| eco | 20.5.10 (published 1.20.1 build) | 21.3.0 |
-| LDLib | v1, runtime-only | LDLib2 2.2.40 |
-| GuideME | 20.1.14 | 21.1.1 |
-
-Gradle 8.12.1 + ForgeGradle 6.0.54, `mappings channel: 'official'`. JDK 17 is outside the checkout
-(`gradle.properties` points at it). eco is resolved from Maven and passed through `fg.deobf`;
-`mods.toml` floors it at `[20.5.10,)` — the compile baseline is also the player floor. LDLib v1 is
-mandatory in eco's own metadata; Registrate must **not** be added because the published eco jar
-already embeds it. A green `compileJava` is the API evidence.
-
 ### Art asset policy
 
 Textures, models, blockstates, lang and GuideME pages are copied **one way, from the 1.21.1 project
@@ -104,8 +87,14 @@ Forge 1.20.1 renders the machine top black.
 ./gradlew build
 ```
 
-The only local jars are compile-only KubeJS and Rhino in `libs/` (see `build.gradle`); other
-dependencies resolve from Maven. The output is `build/libs/neoecoprototype1201-1.1.2.jar`. There is
+Gradle 8.12.1 + ForgeGradle 6.0.54 with `mappings channel: 'official'`; JDK 17 is outside the
+checkout (`gradle.properties` points at it). eco resolves from Maven through `fg.deobf`, and
+`mods.toml` floors it at the same version as the compile baseline (see Requirements); LDLib v1 is
+mandatory in eco's own metadata, while Registrate must **not** be added because the published eco
+jar already embeds it. Only KubeJS and Rhino are compile-only jars from `libs/`; a green
+`compileJava` is the API evidence.
+
+The output is `build/libs/neoecoprototype1201-1.1.2.jar`. There is
 one version number, `gradle.properties`' `mod_version`, which `mods.toml` reads through
 `processResources`; after a build, read `META-INF/mods.toml` back out of the jar to prove it expanded.
 

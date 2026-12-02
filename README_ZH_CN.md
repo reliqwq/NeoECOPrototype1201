@@ -56,7 +56,7 @@ Minecraft **1.20.1 / MinecraftForge 47.4.20**。两条线独立演化，不是�
 ## 进阶说明
 
 <details>
-<summary>范围、工具链、美术策略与构建</summary>
+<summary>范围、美术策略与构建</summary>
 
 ### 内容范围
 
@@ -68,22 +68,6 @@ Minecraft **1.20.1 / MinecraftForge 47.4.20**。两条线独立演化，不是�
 `ServerTaskUtil`）、大宗标记（`IECOBulkMarkableCellItem`）和 eco 快速路径（`ECOFastPathFacade`）。
 工作站卡仍未移植：eco 20.5.10 的工作站模块与配方适配器两扇门仍是硬编码。未完成的 Grette 物品
 与冷却液矿石虽然注册了，但处于隐藏或不生成状态。
-
-### 工具链
-
-| | 本线 | 1.21.1 线 |
-|---|---|---|
-| 加载器 | MinecraftForge 47.4.20 | NeoForge 21.1.251 |
-| Minecraft / Java | 1.20.1 / 17 | 1.21.1 / 21 |
-| AE2 | 15.4.10 | 19.2.17 |
-| eco | 20.5.10（已发布的 1.20.1 构建） | 21.3.0 |
-| LDLib | v1，仅运行时 | LDLib2 2.2.40 |
-| GuideME | 20.1.14 | 21.1.1 |
-
-Gradle 8.12.1 + ForgeGradle 6.0.54，`mappings channel: 'official'`。JDK 17 不在仓库里
-（`gradle.properties` 用绝对路径指向它）。eco 从 Maven 解析并过 `fg.deobf`，`mods.toml`
-把它钉在 `[20.5.10,)` —— 编译基线同时也是玩家运行下限。eco 自己的元数据强制要求 LDLib v1；
-**不要**再加 Registrate，已发布的 eco jar 里已经带了一份。绿色 `compileJava` 就是 API 证据。
 
 ### 美术资源策略
 
@@ -97,8 +81,13 @@ sky_light:15}` 覆盖，1.21 那份没有；不保留的话 Forge 1.20.1 会把�
 ./gradlew build
 ```
 
-本地只需要 `libs/` 里用于编译可选集成的 KubeJS 与 Rhino（见 `build.gradle`），其余依赖从 Maven
-解析。产物是 `build/libs/neoecoprototype1201-1.1.2.jar`。版本号只有一处：`gradle.properties`
+Gradle 8.12.1 + ForgeGradle 6.0.54，`mappings channel: 'official'`；JDK 17 不在仓库里
+（`gradle.properties` 用绝对路径指向它）。eco 从 Maven 解析并过 `fg.deobf`，`mods.toml`
+把它钉在与编译基线相同的版本（见「环境要求」）。eco 自己的元数据强制要求 LDLib v1；**不要**再
+加 Registrate，已发布的 eco jar 里已经带了一份。本地只需要 `libs/` 里用于编译可选集成的
+KubeJS 与 Rhino，绿色 `compileJava` 就是 API 证据。
+
+产物是 `build/libs/neoecoprototype1201-1.1.2.jar`。版本号只有一处：`gradle.properties`
 的 `mod_version`，`mods.toml` 通过 `processResources` 读它；构建后把 jar 里的
 `META-INF/mods.toml` 读回来核对是否展开。
 
