@@ -94,7 +94,7 @@ mandatory in eco's own metadata, while Registrate must **not** be added because 
 jar already embeds it. Only KubeJS and Rhino are compile-only jars from `libs/`; a green
 `compileJava` is the API evidence.
 
-The output is `build/libs/neoecoprototype1201-1.1.2.jar`. There is
+The output is `build/libs/neoecoprototype1201-1.1.3.jar`. There is
 one version number, `gradle.properties`' `mod_version`, which `mods.toml` reads through
 `processResources`; after a build, read `META-INF/mods.toml` back out of the jar to prove it expanded.
 

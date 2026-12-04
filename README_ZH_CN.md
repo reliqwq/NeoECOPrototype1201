@@ -87,7 +87,7 @@ Gradle 8.12.1 + ForgeGradle 6.0.54，`mappings channel: 'official'`；JDK 17 不
 加 Registrate，已发布的 eco jar 里已经带了一份。本地只需要 `libs/` 里用于编译可选集成的
 KubeJS 与 Rhino，绿色 `compileJava` 就是 API 证据。
 
-产物是 `build/libs/neoecoprototype1201-1.1.2.jar`。版本号只有一处：`gradle.properties`
+产物是 `build/libs/neoecoprototype1201-1.1.3.jar`。版本号只有一处：`gradle.properties`
 的 `mod_version`，`mods.toml` 通过 `processResources` 读它；构建后把 jar 里的
 `META-INF/mods.toml` 读回来核对是否展开。
 
