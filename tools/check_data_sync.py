@@ -1256,6 +1256,47 @@ def check_type_fee_parity():
     print("type fee: item/fluid/pigmee/source rungs reserve 20% at full cap; chemistry keeps bytes >> 8")
 
 
+def check_optional_upgrade_mixins():
+    """The two addon upgrade mixins must stay pseudo and match the 1.20.1 bytecode shape."""
+    cfg = json.load(open(os.path.join(RES, "neoecoprototype1201.mixins.json"), encoding="utf-8"))
+    for name in ("AdvancedAEPatternUpgradeMixin", "ExtendedAEPatternUpgradeMixin"):
+        if name not in cfg.get("mixins", []):
+            problems.append(f"mixin config: {name} is not registered")
+
+    def java(rel):
+        return java_without_comments(open(os.path.join(JAVA_DIR, *rel.split("/")), encoding="utf-8").read())
+
+    adv = java("mixin/AdvancedAEPatternUpgradeMixin.java")
+    for needle in (
+            "@Pseudo",
+            "net.pedroksl.advanced_ae.common.items.AdvPatternProviderUpgradeItem",
+            "Addons;isLoaded()Z",
+            "ExtendedAEPlugin;isEntityProvider(Ljava/lang/Class;)Z",
+            "ExtendedAEPlugin;isPartProvider(Ljava/lang/Class;)Z",
+            "com.glodblock.github.extendedae.common.tileentities.TileExPatternProvider",
+            "com.glodblock.github.extendedae.common.parts.PartExPatternProvider"):
+        if needle not in adv:
+            problems.append(f"AdvancedAEPatternUpgradeMixin lost {needle}")
+
+    ext = java("mixin/ExtendedAEPatternUpgradeMixin.java")
+    for needle in ("@Pseudo", "com.glodblock.github.extendedae.common.items.ItemUpgrade",
+                   "Ljava/lang/Object;getClass()Ljava/lang/Class;"):
+        if needle not in ext:
+            problems.append(f"ExtendedAEPatternUpgradeMixin lost {needle}")
+    for ordinal in ("ordinal = 0", "ordinal = 1", "ordinal = 2"):
+        if ordinal not in ext:
+            problems.append(f"ExtendedAEPatternUpgradeMixin lost {ordinal} (1.20 jar has three getClass calls)")
+    if "IPart;getClass" in ext:
+        problems.append("ExtendedAEPatternUpgradeMixin仍用 1.21 的 IPart.getClass 形状；1.20 jar 全是 Object.getClass")
+
+    norm = java("integration/ae2/PatternProviderUpgradeTarget.java")
+    for needle in ("SimplifyPatternProviderBlockEntity.class", "PatternProviderBlockEntity.class",
+                   "SimplifyPatternProviderPart.class", "PatternProviderPart.class"):
+        if needle not in norm:
+            problems.append(f"PatternProviderUpgradeTarget lost {needle}")
+    print("optional upgrade mixins: AAE gate/predicates, EAE three getClass ordinals, target normalizer checked")
+
+
 def check_optional_integration_isolation():
     """eco's @Integration gate only works if ordinary code never resolves its entry class.
 
@@ -1310,6 +1351,7 @@ def main():
     check_slot_count()
     check_runtime_wiring()
     check_type_fee_parity()
+    check_optional_upgrade_mixins()
     check_optional_integration_isolation()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))
     for name in nodes:

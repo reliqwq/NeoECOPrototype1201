@@ -214,6 +214,14 @@ gzip 体）；③把我们的命名空间前缀换成一个没人注册的 20 �
 `SimplifyStorageCellItem.typeFee`；化学家族仍显式传 `bytes >> 8`（25 类型 ≈10%，与 1.21.1 的化学档
 同形）。`tools/check_data_sync.py` 的 `check_type_fee_parity` 钉住这两条口径，别再改回去。
 
+**AdvancedAE / ExtendedAE 升级卡 mixin（2026-12-04 从 1.21.1 同步）**：两只都是 `@Pseudo`，只用字符串点名
+AAE 的 `AdvPatternProviderUpgradeItem` 与 EAE 的 `ItemUpgrade`，类签名不引可选 mod。AAE 的
+`Addons.isLoaded()` 在 1.20 是 `invokevirtual`，本线没有 MixinExtras 的 `@Local`，所以把这道闸直接打开，
+由 `isEntityProvider` / `isPartProvider` 两个 redirect 做真实过滤；EAE 的 `useOn` 三次
+`Object.getClass()` 用 ordinal 0/1/2 分别对应方块实体、部件 containsKey、部件 get，1.21 那边的
+`IPart.getClass` 形状在这颗 jar 里不存在。目标类归一化统一走 `PatternProviderUpgradeTarget`，
+把我们的 L1 供应器映射回 AE2 原版类。
+
 ### 4.3 小宗搬到这条线时换掉的六件事（11-02 夜，每件都有理由，不是随手改）
 
 | 1.21.1 那边 | 这条线 | 为什么 |
