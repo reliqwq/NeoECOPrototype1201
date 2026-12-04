@@ -69,12 +69,12 @@ public class SimplifyStorageCellItem extends ECOStorageCellItem {
         return Registration.ecoCellType("fluids");
     }
 
-    /** 1 MiB cell with the original L1 tuning. */
+    /** 1 MiB cell with the L1 type layout. */
     public SimplifyStorageCellItem(Item.Properties properties, AEKeyType keyType, Supplier<ECOCellType> cellType) {
-        this(properties, keyType, cellType, BYTES_1M, 1 << 12, 256);
+        this(properties, keyType, cellType, BYTES_1M, typeFee(BYTES_1M, MATRIX_TYPES), MATRIX_TYPES);
     }
 
-    /** Cell with the L1 type layout: 256 types, each costing bytes / 256. */
+    /** Cell with the L1 type layout: 256 types, each costing bytes / (5 x 256). */
     public SimplifyStorageCellItem(Item.Properties properties, AEKeyType keyType, Supplier<ECOCellType> cellType,
                                    long bytes) {
         this(properties, keyType, cellType, bytes, typeFee(bytes, MATRIX_TYPES), MATRIX_TYPES);

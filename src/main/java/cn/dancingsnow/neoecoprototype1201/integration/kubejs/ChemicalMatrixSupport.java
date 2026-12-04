@@ -87,6 +87,6 @@ final class ChemicalMatrixSupport {
     /** Called from behind the guard in {@code createObject}, which is what makes loading it safe. */
     static Item create(Item.Properties properties, long bytes) {
         return new PrototypeCellItem(properties, ChemicalKeyType.get(),
-                () -> Registration.ecoCellType("mekanism"), bytes, totalTypes());
+                () -> Registration.ecoCellType("mekanism"), bytes, totalTypes(), bytesPerTypeFor(bytes));
     }
 }

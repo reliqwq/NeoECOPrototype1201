@@ -1220,6 +1220,42 @@ def check_runtime_wiring():
           " supply-cell model bake and SERVER restart docs checked")
 
 
+def check_type_fee_parity():
+    """The shipped item/fluid matrix rungs must not reserve the whole cell for types.
+
+    eco charges bytesPerType once per type for the life of the cell. 1.21.1 prices that at
+    bytes / (5 x totalTypes), so filling 256 types spends 20% of the cell. This line used to
+    give PrototypeCellItem a hard-coded bytes >> 8, which spends 100% at the same type cap.
+    The chemical family is the deliberate exception: 25 types at bytes >> 8, as on 1.21.1.
+    """
+    def java(rel):
+        return java_without_comments(open(os.path.join(JAVA_DIR, *rel.split("/")), encoding="utf-8").read())
+
+    fee = java("items/SimplifyStorageCellItem.java")
+    if "bytes / (5L * Math.max(1, totalTypes))" not in fee:
+        problems.append("type fee: typeFee must price a full type cap at 20% of the cell")
+    if "1 << 12, 256" in fee or "bytes / 256" in fee:
+        problems.append("type fee: a SimplifyStorageCellItem constructor still uses bytes / 256")
+
+    cell = java("PrototypeCellItem.java")
+    marker = "long bytes, int totalTypes) {"
+    default_body = cell.split(marker, 1)[1].split("}", 1)[0] if marker in cell else ""
+    if "SimplifyStorageCellItem.typeFee(bytes, totalTypes)" not in default_body:
+        problems.append("type fee: PrototypeCellItem's default constructor must use typeFee")
+    if "bytes >> 8" in default_body:
+        problems.append("type fee: PrototypeCellItem default still uses bytes >> 8 (100% at 256 types)")
+    if "int bytesPerType) {" not in cell:
+        problems.append("type fee: PrototypeCellItem needs an explicit per-type constructor for chemistry")
+
+    appmek = java("integration/appmek/AppMekIntegration.java")
+    if "bytes, TOTAL_TYPES, (int) (bytes >> 8)" not in appmek:
+        problems.append("type fee: chemical rungs must pass their own bytes >> 8 explicitly")
+    chem = java("integration/kubejs/ChemicalMatrixSupport.java")
+    if "totalTypes(), bytesPerTypeFor(bytes)" not in chem:
+        problems.append("type fee: scripted chemical cells must pass bytesPerTypeFor(bytes)")
+    print("type fee: item/fluid/pigmee/source rungs reserve 20% at full cap; chemistry keeps bytes >> 8")
+
+
 def check_optional_integration_isolation():
     """eco's @Integration gate only works if ordinary code never resolves its entry class.
 
@@ -1273,6 +1309,7 @@ def main():
     check_jade_keys()
     check_slot_count()
     check_runtime_wiring()
+    check_type_fee_parity()
     check_optional_integration_isolation()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))
     for name in nodes:

@@ -41,7 +41,7 @@ public final class AppMekIntegration {
                     "simplify_chemical_storage_cell_" + Registration.CELL_SIZES[i],
                     () -> new PrototypeCellItem(new Item.Properties().stacksTo(1),
                             ChemicalKeyType.get(), () -> Registration.ecoCellType("mekanism"),
-                            bytes, TOTAL_TYPES));
+                            bytes, TOTAL_TYPES, (int) (bytes >> 8)));
             TAB_ITEMS.add(cell);
             CELLS.add(cell);
         }
