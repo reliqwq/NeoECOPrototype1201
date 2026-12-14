@@ -10,7 +10,6 @@ import appeng.util.InteractionUtil;
 import cn.dancingsnow.neoecoae.api.storage.ECOCellType;
 import cn.dancingsnow.neoecoae.api.storage.IBasicECOCellItem;
 import cn.dancingsnow.neoecoprototype1201.api.SimplifyTier;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -24,7 +23,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -134,19 +132,6 @@ public final class AllItemsCreativeCellItem extends Item implements IBasicECOCel
             content.subList(maxShown, content.size()).clear();
         }
         return Optional.of(new StorageCellTooltipComponent(List.of(), content, hasMore, true));
-    }
-
-    /**
-     * 本线自己的描述行：一行一条 component，换行写在语言文件的键值里（1.21.1 那边是 tooltip 事件
-     * 统一发的；这条线的形状是物品自己 {@code appendHoverText}，见扩容卡同款注释）。
-     */
-    @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
-                                net.minecraft.world.item.TooltipFlag flag) {
-        for (String line : Component.translatable("item.neoecoprototype1201.all_items_creative_cell.desc")
-                .getString().split("\n")) {
-            tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
-        }
     }
 
     /** 同无限混凝土矩阵：潜行右键拆不出东西，附赠 10 秒失明。 */
