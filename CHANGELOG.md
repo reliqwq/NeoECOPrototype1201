@@ -1,5 +1,15 @@
 # Changelog
 
+## 未发布
+
+本版重点：给 EMI 用户补上装配室配方、多方块结构与编码提示；此前只有 JEI 插件，EMI 用户查不到这些东西。
+
+### 新增
+
+1. 新增 EMI 集成插件：`@EmiEntrypoint` + `implements EmiPlugin`，与现有 JEI 插件同形状，只在装了 EMI 的世界里被扫描发现。没有 EMI 时不影响启动，插件类不进 `mods.toml`、不进发布 jar。
+2. EMI 里可以看到 L1 与 L1-EC9 处理器装配室的配方（含按配置从 AE2 刻印机派生的那些）、两台机器作为工作台，以及编码提示。`jei.*.encode_hint` 文案复用现有翻译。
+3. 三只 L1 多方块（存储 / 计算 / 装配）挂进 eco 自己的 `MULTIBLOCK` EMI 类别，主机方块作为工作台——与 JEI 插件同样的 hand-over，不改 `NEMultiBlocks.DEFINITIONS`。
+
 ## 1.1.4 (2026-12-14)
 
 本版重点：跟上 eco 20.5.11 的包调整，修复无限混凝土矩阵图标与两只升级卡 mixin 在生产环境失效的问题。

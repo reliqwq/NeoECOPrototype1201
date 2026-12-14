@@ -44,6 +44,16 @@ dev 侧还有三颗"看得见"的依赖：Mekanism `10.4.16.80`、Applied Mekani
 判"某个可选 mod 的族能不能上编译类路径"就一条：**先量父类链，再谈别的**。量法——
 `javap` 目标类看 `extends`，逐层向上，任何一层出现第三方命名空间就不能继承。
 
+**`implements` 第三方接口 + 注解发现是另一类，可以上**（2026-12-14 实测）：EMI 插件
+`NeoECOPrototype1201EmiPlugin` 与 JEI 插件同形状——`implements EmiPlugin` / `IModPlugin`，
+靠 `@EmiEntrypoint` / `@JeiPlugin` 被对方扫描发现，我们的代码里没有任何无条件引用。
+裸 `Class.forName` 在无该 mod 的 classpath 下确实抛 `NoClassDefFoundError`（量过），
+但 Forge 构建事件表时把这种缺类记为 `WARN` 后跳过（生产日志 2026-12-14-5 第 216 行：
+`Error loading class: dev/emi/emi/EmiUtil ... [main/WARN]`），不像 mixin 解析父类链那样 FATAL。
+判据是**类定义里有没有 `extends` 第三方类**；`implements` 接口的方法体不解析、注解是延迟读的。
+EMI 是客户端 mod，只在 `build.gradle` 里 compileOnly + runtimeOnly（flatDir `local:emi:1.1.24`，
+jar 放在 `参考模组/`，拷贝时去掉 `+` 免得 Gradle 当动态版本），**不进 `mods.toml`、不进发布 jar**。
+
 同类事实：eco 20.5.3 把 `ae2omnicells` 的可选下限写成 `[1.1.6,)`，而 1.20.1 上 OmniCells 最新是
 **1.0.7** → 装上也起不来（FML 直接拒）。这条不是我们的接线问题。
 

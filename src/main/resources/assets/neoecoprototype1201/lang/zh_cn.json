@@ -244,5 +244,7 @@
   "item.neoecoprototype1201.dissolution_bucket": "解离液桶",
   "fluid.neoecoprototype1201.powder_snow": "液态细雪",
   "fluid_type.neoecoprototype1201.powder_snow": "液态细雪",
-  "tag.fluid.c.powder_snow": "液态细雪"
+  "tag.fluid.c.powder_snow": "液态细雪",
+  "emi.category.neoecoprototype1201.processor_assembler": "L1 处理器装配室",
+  "emi.category.neoecoprototype1201.ec9_processor_assembler": "L1-EC9 处理器装配室"
 }

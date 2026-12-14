@@ -1277,6 +1277,44 @@ def check_eco_baseline():
     print("eco baseline: 20.5.11 floor and grid.* / integration.common.* packages checked")
 
 
+def check_emi_integration():
+    """EMI is optional: compile-time only, no extends, no mods.toml entry, recipes wired."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(RES)))
+    build = open(os.path.join(root, "build.gradle"), encoding="utf-8").read()
+    for needle in ('compileOnly fg.deobf("local:emi:1.1.24")',
+                   'runtimeOnly fg.deobf("local:emi:1.1.24")'):
+        if needle not in build:
+            problems.append(f"EMI: build.gradle lost {needle}")
+    toml = open(os.path.join(RES, "META-INF", "mods.toml"), encoding="utf-8").read()
+    if 'modId = "emi"' in toml:
+        problems.append("EMI: mods.toml must not require EMI - the plugin is discovered reflectively")
+
+    def java(rel):
+        return java_without_comments(open(os.path.join(JAVA_DIR, *rel.split("/")), encoding="utf-8").read())
+
+    plugin = java("integration/emi/NeoECOPrototype1201EmiPlugin.java")
+    for needle in ("@EmiEntrypoint", "implements EmiPlugin", "dev.emi.emi.api.EmiPlugin",
+                   "NeoECOAEEmiPlugin.MULTIBLOCK", "new MultiblockEmiRecipe(SimplifyStorageDefinition.L1)",
+                   "new MultiblockEmiRecipe(SimplifyComputationDefinition.L1)",
+                   "new MultiblockEmiRecipe(SimplifyCraftingDefinition.L1)",
+                   'id("processor_assembler")', 'id("ec9_processor_assembler")',
+                   "ProcessorAssemblerRecipes.derived"):
+        if needle not in plugin:
+            problems.append(f"EMI: plugin lost {needle}")
+    if "extends " in plugin:
+        problems.append("EMI: plugin extends a third-party class - Forge would force-load it without EMI")
+    recipe = java("integration/emi/ProcessorAssemblerEmiRecipe.java")
+    if "implements EmiRecipe" not in recipe or "extends " in recipe:
+        problems.append("EMI: recipe wrapper must implement EmiRecipe and never extend a third-party class")
+    for lang in ("en_us.json", "zh_cn.json"):
+        text = open(os.path.join(RES, "assets", NS, "lang", lang), encoding="utf-8").read()
+        for key in ("emi.category.neoecoprototype1201.processor_assembler",
+                    "emi.category.neoecoprototype1201.ec9_processor_assembler"):
+            if key not in text:
+                problems.append(f"EMI: {lang} lost {key}")
+    print("EMI: optional flatDir dependency, implements-only plugin, 3 multiblocks and 2 categories checked")
+
+
 def check_optional_upgrade_mixins():
     """The two addon upgrade mixins must stay pseudo and match the 1.20.1 bytecode shape."""
     cfg = json.load(open(os.path.join(RES, "neoecoprototype1201.mixins.json"), encoding="utf-8"))
@@ -1377,6 +1415,7 @@ def main():
     check_runtime_wiring()
     check_type_fee_parity()
     check_eco_baseline()
+    check_emi_integration()
     check_optional_upgrade_mixins()
     check_optional_integration_isolation()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))

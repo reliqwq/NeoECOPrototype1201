@@ -244,5 +244,7 @@
   "item.neoecoprototype1201.dissolution_bucket": "Bucket of Dissolution Solution",
   "fluid.neoecoprototype1201.powder_snow": "Liquid Powder Snow",
   "fluid_type.neoecoprototype1201.powder_snow": "Liquid Powder Snow",
-  "tag.fluid.c.powder_snow": "Liquid Powder Snow"
+  "tag.fluid.c.powder_snow": "Liquid Powder Snow",
+  "emi.category.neoecoprototype1201.processor_assembler": "L1 Processor Assembler",
+  "emi.category.neoecoprototype1201.ec9_processor_assembler": "L1-EC9 Processor Assembler"
 }

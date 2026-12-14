@@ -219,6 +219,17 @@ dependencies {
     compileOnly fg.deobf("u6dRKJwZ:jei-1.20.1-forge-15.59.0.212:IrfJO7PN")
     runtimeOnly fg.deobf("u6dRKJwZ:jei-1.20.1-forge-15.59.0.212:IrfJO7PN")
 
+    // EMI 1.1.24+1.20.1+forge (sha1 ea320200878e4a49196760234a22da763671520a) is another recipe viewer
+    // our players actually run. It has no maven POM on Modrinth, so it takes the same flatDir route as
+    // GeckoLib: the jar is copied to build/reference-mods as emi-1.1.24.jar (the '+' in the file name
+    // would make Gradle read it as a dynamic version) and fg.deobf remaps its SRG names to the dev
+    // channel. compileOnly because the plugin under integration/emi implements EmiPlugin; runtimeOnly
+    // so the dev client can open its index. Neither configuration enters the shipped jar, and our
+    // mods.toml deliberately does not list emi - the plugin is discovered reflectively only when EMI
+    // itself is present (see AGENTS §2 on the implements-vs-extends boundary).
+    compileOnly fg.deobf("local:emi:1.1.24")
+    runtimeOnly fg.deobf("local:emi:1.1.24")
+
     // KubeJS: compileOnly against the newest 1.20.1 forge build (Modrinth umyGl7zF version hVR2xUSr,
     // sha1 8b0cc9797d4ed00fd2d1002d58960af8b32012ae; the jar itself lives in libs/, which is
     // gitignored). The plugin class is referenced only by our own kubejs.plugins.txt, which KubeJS
@@ -251,8 +262,15 @@ tasks.register('prepareGeckoLibReference', Copy) {
     rename { 'geckolib-forge-1.20.1-4.8.4.jar' }
 }
 
-tasks.matching { it.name == 'runClient' }.configureEach {
+tasks.register('prepareEmiReference', Copy) {
+    from('参考模组/emi-1.1.24+1.20.1+forge.jar')
+    into layout.buildDirectory.dir('reference-mods')
+    rename { 'emi-1.1.24.jar' }
+}
+
+tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'compileJava' }.configureEach {
     dependsOn tasks.named('prepareGeckoLibReference')
+    dependsOn tasks.named('prepareEmiReference')
 }
 
 jar {
