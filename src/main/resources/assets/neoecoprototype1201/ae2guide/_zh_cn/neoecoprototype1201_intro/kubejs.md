@@ -1,7 +1,7 @@
 ---
 navigation:
   title: KubeJS 支持
-  icon: neoecoprototype1201:simplify_small_bulk_expansion_card
+  icon: neoecoprototype1201:prototype_item_cell_1m
   position: 40
   parent: neoecoprototype1201_intro/index.md
 ---

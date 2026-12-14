@@ -40,7 +40,7 @@ Some upstream-adjacent content is intentionally not ported; details are below.
 | Minecraft | 1.20.1 |
 | MinecraftForge | 47.4.20 |
 | Applied Energistics 2 | 15.4.10 or newer |
-| Neo ECO AE Extension | 20.5.10 or newer |
+| Neo ECO AE Extension | 20.5.11 or newer |
 | LDLib v1 | required at runtime by eco |
 | Java | 17 |
 
@@ -70,7 +70,7 @@ matrices plus eco's infinite-supply cell.
 
 Not ported, with zero references in our own bytecode: the host panel's action layer
 (`StorageHostActionUI`, `ClientUIBridge`, `ServerTaskUtil`), bulk marking (`IECOBulkMarkableCellItem`)
-and eco's fast path (`ECOFastPathFacade`). The workstation card stays out because eco 20.5.10 still
+and eco's fast path (`ECOFastPathFacade`). The workstation card stays out because eco 20.5.11 still
 hard-codes its workstation-module and recipe-adapter gates. Unfinished Grette items and cryotheum
 ores are registered but hidden or non-generating.
 
@@ -94,7 +94,7 @@ mandatory in eco's own metadata, while Registrate must **not** be added because 
 jar already embeds it. Only KubeJS and Rhino are compile-only jars from `libs/`; a green
 `compileJava` is the API evidence.
 
-The output is `build/libs/neoecoprototype1201-1.1.3.jar`. There is
+The output is `build/libs/neoecoprototype1201-1.1.4.jar`. There is
 one version number, `gradle.properties`' `mod_version`, which `mods.toml` reads through
 `processResources`; after a build, read `META-INF/mods.toml` back out of the jar to prove it expanded.
 

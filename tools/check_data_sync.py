@@ -1256,6 +1256,27 @@ def check_type_fee_parity():
     print("type fee: item/fluid/pigmee/source rungs reserve 20% at full cap; chemistry keeps bytes >> 8")
 
 
+def check_eco_baseline():
+    """The floor and the shipped sources must agree on the 20.5.11 package layout."""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(RES)))
+    props = open(os.path.join(root, "gradle.properties"), encoding="utf-8").read()
+    if "eco_version=20.5.11" not in props:
+        problems.append("eco baseline: gradle.properties must pin 20.5.11")
+    toml = open(os.path.join(RES, "META-INF", "mods.toml"), encoding="utf-8").read()
+    if 'versionRange = "[20.5.11,)"' not in toml:
+        problems.append("eco baseline: mods.toml must floor eco at [20.5.11,)")
+    old_packages = (
+        ("items/InfiniteConcreteCellHandler.java", "cn.dancingsnow.neoecoae.crafting."),
+        ("integration/jei/NeoECOPrototype1201JeiPlugin.java",
+         "cn.dancingsnow.neoecoae.integration.xei."),
+    )
+    for rel, old in old_packages:
+        source = open(os.path.join(JAVA_DIR, *rel.split("/")), encoding="utf-8").read()
+        if old in source:
+            problems.append(f"eco baseline: {rel} still imports the pre-20.5.11 package {old}")
+    print("eco baseline: 20.5.11 floor and grid.* / integration.common.* packages checked")
+
+
 def check_optional_upgrade_mixins():
     """The two addon upgrade mixins must stay pseudo and match the 1.20.1 bytecode shape."""
     cfg = json.load(open(os.path.join(RES, "neoecoprototype1201.mixins.json"), encoding="utf-8"))
@@ -1270,6 +1291,8 @@ def check_optional_upgrade_mixins():
     for needle in (
             "@Pseudo",
             "net.pedroksl.advanced_ae.common.items.AdvPatternProviderUpgradeItem",
+            'method = "useOn", require = 0',
+            'method = "m_6225_", require = 0',
             "Addons;isLoaded()Z",
             "ExtendedAEPlugin;isEntityProvider(Ljava/lang/Class;)Z",
             "ExtendedAEPlugin;isPartProvider(Ljava/lang/Class;)Z",
@@ -1280,12 +1303,14 @@ def check_optional_upgrade_mixins():
 
     ext = java("mixin/ExtendedAEPatternUpgradeMixin.java")
     for needle in ("@Pseudo", "com.glodblock.github.extendedae.common.items.ItemUpgrade",
+                   'method = "useOn", require = 0',
+                   'method = "m_6225_", require = 0',
                    "Ljava/lang/Object;getClass()Ljava/lang/Class;"):
         if needle not in ext:
             problems.append(f"ExtendedAEPatternUpgradeMixin lost {needle}")
     for ordinal in ("ordinal = 0", "ordinal = 1", "ordinal = 2"):
-        if ordinal not in ext:
-            problems.append(f"ExtendedAEPatternUpgradeMixin lost {ordinal} (1.20 jar has three getClass calls)")
+        if ext.count(ordinal) != 2:
+            problems.append(f"ExtendedAEPatternUpgradeMixin needs {ordinal} twice (dev + SRG method names)")
     if "IPart;getClass" in ext:
         problems.append("ExtendedAEPatternUpgradeMixin仍用 1.21 的 IPart.getClass 形状；1.20 jar 全是 Object.getClass")
 
@@ -1351,6 +1376,7 @@ def main():
     check_slot_count()
     check_runtime_wiring()
     check_type_fee_parity()
+    check_eco_baseline()
     check_optional_upgrade_mixins()
     check_optional_integration_isolation()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))

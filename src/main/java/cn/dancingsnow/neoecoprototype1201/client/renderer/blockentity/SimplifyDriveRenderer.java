@@ -1,6 +1,5 @@
 package cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity;
 
-import appeng.api.storage.cells.CellState;
 import appeng.client.render.tesr.CellLedRenderer;
 import cn.dancingsnow.neoecoae.api.ECOCellModels;
 import cn.dancingsnow.neoecoae.client.rendering.IFixedBlockEntityRenderer;
@@ -41,9 +40,10 @@ public class SimplifyDriveRenderer implements BlockEntityRenderer<ECODriveBlockE
         if (!blockEntity.isMounted() || !blockEntity.isOnline()) {
             return;
         }
-        CellState cellState = blockEntity.getCellState();
-        if (cellState != null && cellState != CellState.ABSENT) {
-            renderLed(blockEntity, poseStack, bufferSource, cellState.getStateColor());
+        // eco 20.5.11 replaced getCellState() with a drive-level indicator carrying its own colour.
+        var indicator = blockEntity.getDriveIndicator();
+        if (indicator != null && indicator != ECODriveBlockEntity.DriveIndicator.NO_CELL) {
+            renderLed(blockEntity, poseStack, bufferSource, indicator.color());
         }
     }
 

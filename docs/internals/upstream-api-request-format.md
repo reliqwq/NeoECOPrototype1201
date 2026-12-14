@@ -22,10 +22,10 @@
 标题用 `[Feature Request] <中文一句话>`，按上游仓库的 issue 模板分节（上游 `blank_issues_enabled:
 false`，开不了空白 issue）。PR 标题另按上游仓库习惯写英文 `feat: ...`。
 
-工作站卡那条是本线的正面样例：现象是「想接 eco 大型工作站，但 20.5.10 的
+工作站卡那条是本线的正面样例：现象是「想接 eco 大型工作站，但 20.5.11 的
 `LargeWorkstationModule` 还是硬编码枚举、配方适配器静态内建」；口子不够是「`api.workstation`
 的两扇门在 21.2.x 才有，`ECOWorkstationModules.register` / `ECOWorkstationRecipeAdapters.register`
-在 20.5.10 上不可用」；代价是「本线零引用、整族推退」；请求三选一（把两扇 `register` 公开到
+在 20.5.11 上不可用」；代价是「本线零引用、整族推退」；请求三选一（把两扇 `register` 公开到
 20.5.x / 把模块枚举换成可注册项 / 给一条公开的适配器 SPI）；收益是「§4.5 的推退说明可以撤，
 工作站卡就能搬过来」。照这个长度写。
 

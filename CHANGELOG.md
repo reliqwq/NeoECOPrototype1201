@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.4 (2026-12-14)
+
+本版重点：跟上 eco 20.5.11 的包调整，修复无限混凝土矩阵图标与两只升级卡 mixin 在生产环境失效的问题。
+
+### 升级前必读
+
+1. 需要 Neo ECO AE Extension **20.5.11 或更新**。20.5.10 不再满足依赖下限：新版把几个公开类换了包，旧 jar 与本版不兼容。
+
+### 修复
+
+1. eco 20.5.11 把 `ExactAmountSource` / `ExactAmount` 移到 `grid.crafting.*`、`MultiBlockInfoWrapper` 移到 `integration.common.xei.*`，本线同步改包。此前在 20.5.11 上无限混凝土矩阵渲染时抛 `NoClassDefFoundError`，图标画不出来。
+2. `ECODriveBlockEntity.getCellState()` 改为 `getDriveIndicator()`，驱动器状态灯跟着换。
+3. AdvancedAE / ExtendedAE 升级卡 mixin 在开发环境叫 `useOn`、生产 jar 里叫 `m_6225_`；本线现在两个名字都注册，此前生产环境两只 mixin 都注入失败。
+4. 指南页图标不再指向需要可选模组的物品：MEGA Cells / AppliedFlux 缺席时也能正常显示。
+
+### 验证
+
+1. 数据守卫与 `compileJava` 通过；守卫新增基线、包路径和 mixin 双方法名检查。
+2. 无头服务端在 eco 20.5.11 上到达 `Done (2.544s)`，没有本模组命名空间的配方解析错误或注入失败。
+3. 玩家提供的 20.5.11 jar 与 Modrinth 发布件逐字节一致，sha1 `fe71cb9967a9868b97c1567ddf1164a120f26c4d`；升级卡的实际效果仍需客户端眼验。
+
+---
+
+发布包 `neoecoprototype1201-1.1.4.jar`（1077131 B）的 SHA-256：
+`316925e7b835f9c5af859e2892eb2bbba91171c317d813bf5324e271cb33b430`
+
 ## 1.1.3 (2026-12-04)
 
 本版重点：修正成品矩阵的类型容量口径，并让 AdvancedAE / ExtendedAE 的升级卡认出 L1 样板供应器。

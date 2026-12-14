@@ -11,7 +11,7 @@ content and does not cover the artwork - see "Artwork" below.
 | Component | Mod id | Version on this line | Upstream license | How it is used here |
 |---|---|---|---|---|
 | MinecraftForge | `forge` | 47.4.20 (floor `[47.4.0,)`) | LGPL-2.1 | loader |
-| Neo ECO AE Extension | `neoecoae` | **20.5.10** - the published 1.20.1 build, compile baseline **and** declared floor `[20.5.10,)` | **GPLv3** - its own `mods.toml` reads `license="GPLv3"` | the whole addon sits on its storage / computation / crafting / multiblock API |
+| Neo ECO AE Extension | `neoecoae` | **20.5.11** - the published 1.20.1 build, compile baseline **and** declared floor `[20.5.11,)` | **GPLv3** - its own `mods.toml` reads `license="GPLv3"` | the whole addon sits on its storage / computation / crafting / multiblock API |
 | Applied Energistics 2 | `ae2` | 15.4.10 (floor `[15.4.10,)`) | its `mods.toml` says only `"See GitHub repository for details"`; the repository states code LGPL v3 / GPL v3 and **textures and models CC BY-NC-SA 3.0** - the asset notice is quoted verbatim under "Artwork" | grids, cells, patterns, `InterfaceLogic`, `MenuOpener`, the molecular assembler we extend |
 | GuideME | `guideme` | 20.1.14 | its `mods.toml` says only `"See GitHub repository for details"` | the in-game guide book (`ae2guide/` pages); `compileOnly` uses the `:api` classifier |
 | LDLib (v1) | `ldlib` | Curse file `7809449` | **GPL-3.0** - its own `mods.toml` reads `license = "GPL-3.0 license"` (note this is LDLib **v1**; the LDLib**2** artifact on the 1.21.1 line is a different project with a different notice) | **mandatory because eco declares it**; our computation block entities implement its sync interfaces, so it is `compileOnly` as well |
@@ -21,7 +21,7 @@ content and does not cover the artwork - see "Artwork" below.
 | Glodium | `glodium` | Modrinth file `eoUaDkZf`, `1.20-1.5-forge`, sha1 `c7534db3248adfcf39a6158b423dfc9bfc99a378` | **MIT** (its own `mods.toml`) | dev only; appflux declares it mandatory, so appflux cannot run without it |
 | Just Enough Items | `jei` | 15.59.0.212 (Modrinth file `IrfJO7PN`) | MIT | our `integration/jei` plugin compiles against it; players are never required to install it |
 | Jade | `jade` | 11.13.2+forge | `CC BY-NC-SA 4.0` (its own `mods.toml`) | dev only |
-| Registrate | `registrate` | **not declared** | see upstream | eco 20.5.10 already embeds `Registrate-MC1.20-1.3.11` through jarJar; a second copy on the module path is a duplicate-package `ResolutionException` at boot |
+| Registrate | `registrate` | **not declared** | see upstream | eco 20.5.11 already embeds `Registrate-MC1.20-1.3.11` through jarJar; a second copy on the module path is a duplicate-package `ResolutionException` at boot |
 
 Optional families are gated by installed mods rather than absent from the source: MEGA Cells,
 AE2 OmniCells, Mekanism + Applied Mekanistics, Applied Flux + Glodium, Ars Nouveau + Ars Énergistique

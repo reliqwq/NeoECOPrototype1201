@@ -1,7 +1,7 @@
 ---
 navigation:
   title: FE存储矩阵
-  icon: neoecoprototype1201:simplify_fe_storage_cell_1m
+  icon: neoecoprototype1201:simplify_drive
   position: 21
   parent: neoecoprototype1201_intro/index.md
 item_ids:

@@ -1,7 +1,7 @@
 # 仓库约定（1.20.1 这条线）
 
 > 面向 AI agent 与贡献者。这条线是 `F:/neoecoSimplify`（1.21.1 / NeoForge）的**裁剪移植**，两条线独立演化，
-> 不是同一份代码的两个副本。**工程事实看 `README.md` 与 `docs/internals/`**（依赖地板、eco 20.5.10 的 API 差异、构建产物名）；
+> 不是同一份代码的两个副本。**工程事实看 `README.md` 与 `docs/internals/`**（依赖地板、eco 20.5.11 的 API 差异、构建产物名）；
 > 本文件只写"怎么协作、什么不能碰"。与 README 冲突时，**以实测重量为准并把两处一起改**。
 
 ---
@@ -9,14 +9,13 @@
 ## 1. 环境锁定（今天量过的，别再从记忆读）
 
 MinecraftForge **47.4.20** / Minecraft **1.20.1** / **JDK 17**（`gradle.properties` 用绝对路径点名
-`F:/jdk17`，因为日常 JDK 是 21）；AE2 **15.4.10**；eco **20.5.10**（2026-11-21 从 20.5.3 抬级，Modrinth
-上发布的 1.20.1 构建，经 `fg.deobf`；交付件 sha1 `380ee954…e689`，deobf 产物 `f7c54a54…44f1`——两颗不同
-是因为 FG 通道只认 name+CRC+length，md5 会因 zip 时间戳假报）—— **编译基线 = 玩家运行下限**，`mods.toml`
-里就是 `[20.5.10,)`。抬级整线重编 0 错（100+ 个被点名的 eco 类逐一还在）、三只 mixin 全绑 AE2 类不受影响、
-客户端 20.5.10 起到主菜单缺模型 0 条。**工作站卡仍然被锁**：`api.workstation` 两个门是 21.2.x 的，
-20.5.10 的 `LargeWorkstationModule` 还是硬编码枚举、适配器是静态内建（§4.5 不变）。20.5.10 带来的：
-`api/me/diagnostics` 机器状态 Reader、`WorkstationSpriteSource` colormap 门、`api/me/ECOExternalCrafting`
-大单分发——都有门了但本线暂时没人用。
+`F:/jdk17`，因为日常 JDK 是 21）；AE2 **15.4.10**；eco **20.5.11**（2026-12-14 从 20.5.11 抬级，
+Modrinth 发布件 sha1 `fe71cb99…26c4d`，经 `fg.deobf`）—— **编译基线 = 玩家运行下限**，`mods.toml`
+里就是 `[20.5.11,)`。这次抬级是因为 20.5.11 把 `ExactAmountSource` / `ExactAmount` 挪到
+`grid.crafting.*`、`MultiBlockInfoWrapper` 挪到 `integration.common.xei.*`，旧包在玩家环境里直接
+`NoClassDefFoundError`；19 个被引用的 eco 类逐一对过 jar，只有这 3 个换了包。
+**工作站卡不再是 API 墙**：20.5.11 已有 `api/workstation/` 两扇门（`ECOWorkstationModules.register` /
+`ECOWorkstationRecipeAdapters.register`），§4.5 的原侦察在 20.5.11 上做的，移植前重读。
 Gradle **8.12.1** + ForgeGradle **6.0.54**，`mappings channel: 'official'`。
 
 dev 侧还有三颗"看得见"的依赖：Mekanism `10.4.16.80`、Applied Mekanistics、JEI `15.59.0.212` ——
@@ -220,7 +219,14 @@ AAE 的 `AdvPatternProviderUpgradeItem` 与 EAE 的 `ItemUpgrade`，类签名不
 由 `isEntityProvider` / `isPartProvider` 两个 redirect 做真实过滤；EAE 的 `useOn` 三次
 `Object.getClass()` 用 ordinal 0/1/2 分别对应方块实体、部件 containsKey、部件 get，1.21 那边的
 `IPart.getClass` 形状在这颗 jar 里不存在。目标类归一化统一走 `PatternProviderUpgradeTarget`，
-把我们的 L1 供应器映射回 AE2 原版类。
+把我们的 L1 供应器映射回 AE2 原版类。**生产 jar 里目标方法是 `m_6225_`，dev 里是 `useOn`**；
+本线没有 refmap，所以每个注入点都注册了 `useOn` 与 `m_6225_` 两个 `require = 0` 的 redirect，
+2026-12-14 的生产日志抓到过只写 `useOn` 时两只 mixin 全部 apply failed。
+
+**指南页图标必须是无条件注册的物品**：`item_ids` 可以声明门控内容（守卫靠它做唯一性），但
+`navigation.icon` 不能。MEGA Cells / AppliedFlux 缺席时，`small_bulk_matrices` / `flux_storage` /
+`kubejs` 三页原来点了门控物品，生产日志给出「unknown item」和「couldn't find icon」；
+2026-12-14 改成 `simplify_drive` / `prototype_item_cell_1m`。
 
 ### 4.3 小宗搬到这条线时换掉的六件事（11-02 夜，每件都有理由，不是随手改）
 

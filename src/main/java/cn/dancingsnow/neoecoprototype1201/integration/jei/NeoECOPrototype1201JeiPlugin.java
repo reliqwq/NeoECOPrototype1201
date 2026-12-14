@@ -1,7 +1,7 @@
 package cn.dancingsnow.neoecoprototype1201.integration.jei;
 
 import cn.dancingsnow.neoecoae.integration.jei.NeoECOAEJeiPlugin;
-import cn.dancingsnow.neoecoae.integration.xei.multiblock.MultiBlockInfoWrapper;
+import cn.dancingsnow.neoecoae.integration.common.xei.multiblock.MultiBlockInfoWrapper;
 import cn.dancingsnow.neoecoprototype1201.Prototype1201;
 import cn.dancingsnow.neoecoprototype1201.Registration;
 import cn.dancingsnow.neoecoprototype1201.config.NeoECOPrototypeServerConfig;

@@ -1,7 +1,7 @@
 ---
 navigation:
   title: 小宗存储矩阵
-  icon: neoecoprototype1201:simplify_small_bulk_storage_cell
+  icon: neoecoprototype1201:simplify_drive
   position: 20
   parent: neoecoprototype1201_intro/index.md
 item_ids:

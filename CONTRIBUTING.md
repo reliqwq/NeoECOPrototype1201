@@ -5,7 +5,7 @@ Thank you for helping improve the 1.20.1 line of Neo ECO Prototype.
 ## Before opening an issue
 
 - Confirm the issue is reproducible on Minecraft **1.20.1** and MinecraftForge **47.4.20**.
-- Record the Neo ECO Prototype version (`mod_version` in `gradle.properties`), Neo ECO AE Extension **20.5.10**,
+- Record the Neo ECO Prototype version (`mod_version` in `gradle.properties`), Neo ECO AE Extension **20.5.11**,
   Applied Energistics 2 **15.4.10**, and Java **17**.
 - Include the relevant `run/logs/latest.log` excerpt or crash report. Logs get overwritten on the next
   launch, so copy the relevant run out first.
@@ -27,7 +27,7 @@ Thank you for helping improve the 1.20.1 line of Neo ECO Prototype.
   Forge 1.20.1 force-loads every class in our jar while building the event table, so a third-party name
   in `extends` or a field type crashes before any `isLoaded` gate runs. Put references in method bodies
   behind the same-method `ModList.get().isLoaded(...)` check, and never extend an optional mod's class.
-- Keep the compile baseline (eco **20.5.10**) equal to the runtime floor in `mods.toml`; do not add an
+- Keep the compile baseline (eco **20.5.11**) equal to the runtime floor in `mods.toml`; do not add an
   upper bound. Prefer injections and accessors to Mixin `@Overwrite`.
 - Add or update guards when changing shared behavior. Run `./gradlew compileJava --no-daemon`,
   `python tools/check_data_sync.py`, and `./gradlew runServer --offline` for registration, recipe and
@@ -53,7 +53,7 @@ type 只取这九个全小写单词：
 - `build` 构建或依赖变更
 - `chore` 其他不改逻辑的杂活
 
-例如 `feat: 添加奇点矩阵自产逻辑`、`fix: 修复在无网络时仍扣除待机电量的问题`、`build: 升级 eco 基线至 20.5.10`。
+例如 `feat: 添加奇点矩阵自产逻辑`、`fix: 修复在无网络时仍扣除待机电量的问题`、`build: 升级 eco 基线至 20.5.11`。
 
 造成旧存档不兼容、API 废弃或配置不兼容的改动，type 后加 `!`，正文写清破坏了什么：
 
