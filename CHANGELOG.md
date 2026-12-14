@@ -1,22 +1,18 @@
 # Changelog
 
-## 未发布
+## 1.1.5 (2026-12-14)
 
-本版重点：给 EMI 用户补上装配室配方、多方块结构与编码提示；此前只有 JEI 插件，EMI 用户查不到这些东西。
-
-### 新增
-
-1. 新增 EMI 集成插件：`@EmiEntrypoint` + `implements EmiPlugin`，与现有 JEI 插件同形状，只在装了 EMI 的世界里被扫描发现。没有 EMI 时不影响启动，插件类不进 `mods.toml`、不进发布 jar。
-2. EMI 里可以看到 L1 与 L1-EC9 处理器装配室的配方（含按配置从 AE2 刻印机派生的那些）、两台机器作为工作台，以及编码提示。`jei.*.encode_hint` 文案复用现有翻译。
-3. 三只 L1 多方块（存储 / 计算 / 装配）挂进 eco 自己的 `MULTIBLOCK` EMI 类别，主机方块作为工作台——与 JEI 插件同样的 hand-over，不改 `NEMultiBlocks.DEFINITIONS`。
-
-## 1.1.4 (2026-12-14)
-
-本版重点：跟上 eco 20.5.11 的包调整，修复无限混凝土矩阵图标与两只升级卡 mixin 在生产环境失效的问题。
+本版重点：跟上 eco 20.5.11 的包调整、修好生产环境的图标与 mixin，并给 EMI 用户补上此前只有 JEI 才有的配方页。1.1.4 曾短暂打包但公开发布已撤回，其修复一并收在本版。
 
 ### 升级前必读
 
 1. 需要 Neo ECO AE Extension **20.5.11 或更新**。20.5.10 不再满足依赖下限：新版把几个公开类换了包，旧 jar 与本版不兼容。
+
+### 新增
+
+1. EMI 集成插件：`@EmiEntrypoint` + `implements EmiPlugin`，与现有 JEI 插件同形状，只在装了 EMI 的世界里被扫描发现；没有 EMI 时不影响启动，插件类不进 `mods.toml`、不进发布 jar。
+2. EMI 里可查看 L1 与 L1-EC9 处理器装配室的配方（含按配置从 AE2 刻印机派生的那些）、两台机器作为工作台，以及编码提示。
+3. 三只 L1 多方块（存储 / 计算 / 装配）挂进 eco 自己的 `MULTIBLOCK` EMI 类别，主机方块作为工作台——与 JEI 插件同样的 hand-over，不改 `NEMultiBlocks.DEFINITIONS`。
 
 ### 修复
 
@@ -24,17 +20,19 @@
 2. `ECODriveBlockEntity.getCellState()` 改为 `getDriveIndicator()`，驱动器状态灯跟着换。
 3. AdvancedAE / ExtendedAE 升级卡 mixin 在开发环境叫 `useOn`、生产 jar 里叫 `m_6225_`；本线现在两个名字都注册，此前生产环境两只 mixin 都注入失败。
 4. 指南页图标不再指向需要可选模组的物品：MEGA Cells / AppliedFlux 缺席时也能正常显示。
+5. 全物品创造矩阵不再显示自定义的灰色描述行；元件的内容列表（存了什么）保留。
 
 ### 验证
 
-1. 数据守卫与 `compileJava` 通过；守卫新增基线、包路径和 mixin 双方法名检查。
-2. 无头服务端在 eco 20.5.11 上到达 `Done (2.544s)`，没有本模组命名空间的配方解析错误或注入失败。
-3. 玩家提供的 20.5.11 jar 与 Modrinth 发布件逐字节一致，sha1 `fe71cb9967a9868b97c1567ddf1164a120f26c4d`；升级卡的实际效果仍需客户端眼验。
+1. 数据守卫与 `compileJava` 通过；守卫新增基线、包路径、mixin 双方法名与 EMI 接线检查。
+2. 无头服务端在 eco 20.5.11 上到达 `Done`，没有本模组命名空间的配方解析错误或注入失败。
+3. 开发环境客户端确认 EMI 已发现并初始化 `neoecoprototype1201` 插件；升级卡实际效果与 EMI 配方页的显示仍需客户端眼验。
+4. 玩家提供的 20.5.11 jar 与 Modrinth 发布件逐字节一致，sha1 `fe71cb9967a9868b97c1567ddf1164a120f26c4d`。
 
 ---
 
-发布包 `neoecoprototype1201-1.1.4.jar`（1077131 B）的 SHA-256：
-`316925e7b835f9c5af859e2892eb2bbba91171c317d813bf5324e271cb33b430`
+发布包 `neoecoprototype1201-1.1.5.jar`（1082519 B）的 SHA-256：
+`21fe870392aa0ad817281c88024fa4212a0404648d7b0b05ea03c26fe8c8437e`
 
 ## 1.1.3 (2026-12-04)
 
