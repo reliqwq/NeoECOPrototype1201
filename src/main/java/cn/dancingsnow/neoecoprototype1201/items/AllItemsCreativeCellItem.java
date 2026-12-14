@@ -1,6 +1,6 @@
 package cn.dancingsnow.neoecoprototype1201.items;
 
-import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.GenericStack;
 import appeng.core.AEConfig;
@@ -24,11 +24,13 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
- * 创造模式专用的"全物品"无限存储矩阵：挂在驱动器上时，本模组与 eco 的每一个物品都按无限量可取。
+ * 创造模式专用的"全物品"无限存储矩阵：挂在驱动器上时，本模组与 eco 的每一个物品与流体都按无限量可取。
  * 与无限混凝土矩阵同一套虚拟供应机制，只是清单来自注册表而不是固定 16 种颜色；格子本身无状态，
  * 行为见 {@link AllItemsCreativeCellHandler}。
  *
@@ -67,6 +69,20 @@ public final class AllItemsCreativeCellItem extends Item implements IBasicECOCel
     @Override
     public AEKeyType getKeyType() {
         return AEKeyType.items();
+    }
+
+    /**
+     * The cell lists both items and fluids, so it declares every type present in the actual key set.
+     * Deriving from the keys rather than hard-coding keeps the declaration honest if a pack adds or
+     * removes a fluid - a host that sees an undeclared type would reject the key on install.
+     */
+    @Override
+    public java.util.Set<AEKeyType> getKeyTypes() {
+        Set<AEKeyType> types = new LinkedHashSet<>();
+        for (AEKey key : AllItemsCreativeCellHandler.keys()) {
+            types.add(key.getType());
+        }
+        return Set.copyOf(types);
     }
 
     @Override
@@ -123,7 +139,7 @@ public final class AllItemsCreativeCellItem extends Item implements IBasicECOCel
             return Optional.empty();
         }
         List<GenericStack> content = new ArrayList<>();
-        for (AEItemKey key : AllItemsCreativeCellHandler.keys()) {
+        for (AEKey key : AllItemsCreativeCellHandler.keys()) {
             content.add(new GenericStack(key, REPORTED_AMOUNT_PER_TYPE));
         }
         int maxShown = AEConfig.instance().getTooltipMaxCellContentShown();

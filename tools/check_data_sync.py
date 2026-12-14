@@ -1277,6 +1277,28 @@ def check_eco_baseline():
     print("eco baseline: 20.5.11 floor and grid.* / integration.common.* packages checked")
 
 
+def check_all_items_fluid_keys():
+    """The creative all-items cell lists fluids as well as items, source-normalised, no music key."""
+    handler = java_without_comments(open(os.path.join(
+        JAVA_DIR, "items", "AllItemsCreativeCellHandler.java"), encoding="utf-8").read())
+    for needle in ("List<AEKey> cachedKeys", "List<AEKey> keys()", "LinkedHashSet<>",
+                   "BuiltInRegistries.FLUID.keySet()", "AEFluidKey.of(new FluidStack(fluid, 1))",
+                   "instanceof FlowingFluid flowing ? flowing.getSource() : fluid",
+                   "what != null && NAMESPACES.contains(what.getId().getNamespace())"):
+        if needle not in handler:
+            problems.append(f"all-items cell: handler lost {needle}")
+    if "BaseFlowingFluid" in handler:
+        problems.append("all-items cell: BaseFlowingFluid is a NeoForge 1.21 class, absent on Forge 1.20.1")
+    item = java_without_comments(open(os.path.join(
+        JAVA_DIR, "items", "AllItemsCreativeCellItem.java"), encoding="utf-8").read())
+    for needle in ("Set<AEKeyType> getKeyTypes()", "key.getType()", "for (AEKey key :"):
+        if needle not in item:
+            problems.append(f"all-items cell: item lost {needle}")
+    if "MusicKey" in handler or "MusicKey" in item or "data_energistics" in handler:
+        problems.append("all-items cell: this line has no data_energistics music key - do not list one")
+    print("all-items cell: items + source-normalised fluids, dynamic getKeyTypes, no music key checked")
+
+
 def check_emi_integration():
     """EMI is optional: compile-time only, no extends, no mods.toml entry, recipes wired."""
     root = os.path.dirname(os.path.dirname(os.path.dirname(RES)))
@@ -1415,6 +1437,7 @@ def main():
     check_runtime_wiring()
     check_type_fee_parity()
     check_eco_baseline()
+    check_all_items_fluid_keys()
     check_emi_integration()
     check_optional_upgrade_mixins()
     check_optional_integration_isolation()
