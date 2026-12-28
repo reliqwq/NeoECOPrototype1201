@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:dusts/certus_quartz",
+    {
+      "id": "gtceu:certus_quartz_dust",
+      "required": false
+    }
+  ]
+}

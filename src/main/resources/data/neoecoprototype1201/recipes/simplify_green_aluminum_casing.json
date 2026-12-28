@@ -6,7 +6,7 @@
       "tag": "c:ingots/aluminum"
     },
     "B": {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     },
     "C": {
       "item": "neoecoprototype1201:simplify_green_crystal_matrix"

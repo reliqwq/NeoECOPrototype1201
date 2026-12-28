@@ -5,7 +5,7 @@
       "tag": "forge:silicon"
     },
     {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     {
       "tag": "forge:gems/diamond"

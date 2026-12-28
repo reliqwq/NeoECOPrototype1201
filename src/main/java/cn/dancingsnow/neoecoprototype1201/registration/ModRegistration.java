@@ -208,8 +208,8 @@ public final class ModRegistration {
                         .getAxis() == net.minecraft.core.Direction.Axis.Y ? 4 : 2);
     }
 
-    // Registered for world generation and commands, but kept out of the unfinished family's creative tab.
-    // 1.20.1 takes integer dimensions: the source's 3.5 small-bud inset uses vanilla's 3 here.
+    // Buds / clusters stay out of the creative tab; 1.20.1 takes integer dimensions, so the source's
+    // 3.5 small-bud inset uses vanilla's 3 here. GRETTE_CRYSTAL_BLOCK joins the 24-block building tab.
     public static final RegistryObject<Block> SMALL_GRETTE_BUD =
             registerBlock("small_grette_bud",
                     () -> new net.minecraft.world.level.block.AmethystClusterBlock(3, 3, gretteBudProperties()), false);
@@ -226,7 +226,90 @@ public final class ModRegistration {
             registerBlock("grette_crystal_block", () -> new Block(BlockBehaviour.Properties.copy(Blocks.AMETHYST_BLOCK)
                     .mapColor(net.minecraft.world.level.material.MapColor.DIAMOND).strength(1.5F).noOcclusion()
                     .sound(net.minecraft.world.level.block.SoundType.AMETHYST)
-                    .requiresCorrectToolForDrops().lightLevel(state -> 4)), false);
+                    .requiresCorrectToolForDrops().lightLevel(state -> 4)));
+
+    // Grette-palette counterpart of AE2's quartz building chain: six main blocks, each with a slab,
+    // stairs and wall (24 in total with GRETTE_CRYSTAL_BLOCK). Models and blockstates mirror AE2's
+    // vanilla geometry, so no Athena CTM or AE2 quartz textures are needed. All 24 go to the tab.
+    private static BlockBehaviour.Properties gretteBuildingProperties() {
+        return BlockBehaviour.Properties.copy(Blocks.AMETHYST_BLOCK)
+                .mapColor(net.minecraft.world.level.material.MapColor.DIAMOND)
+                .strength(1.5F)
+                .sound(net.minecraft.world.level.block.SoundType.AMETHYST)
+                .requiresCorrectToolForDrops()
+                .lightLevel(state -> 4);
+    }
+
+    public static final RegistryObject<Block> GRETTE_CRYSTAL_SLAB =
+            registerBlock("grette_crystal_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CRYSTAL_STAIRS =
+            registerBlock("grette_crystal_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_CRYSTAL_BLOCK.get().defaultBlockState(), gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CRYSTAL_WALL =
+            registerBlock("grette_crystal_wall", () -> new cn.dancingsnow.neoecoprototype1201.block.grette
+                    .GretteWallBlock(gretteBuildingProperties()));
+
+    public static final RegistryObject<Block> GRETTE_CUT_CRYSTAL_BLOCK =
+            registerBlock("grette_cut_crystal_block", () -> new Block(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CUT_CRYSTAL_SLAB =
+            registerBlock("grette_cut_crystal_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CUT_CRYSTAL_STAIRS =
+            registerBlock("grette_cut_crystal_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_CUT_CRYSTAL_BLOCK.get().defaultBlockState(), gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CUT_CRYSTAL_WALL =
+            registerBlock("grette_cut_crystal_wall", () -> new cn.dancingsnow.neoecoprototype1201.block.grette
+                    .GretteWallBlock(gretteBuildingProperties()));
+
+    public static final RegistryObject<Block> GRETTE_PILLAR =
+            registerBlock("grette_pillar",
+                    () -> new net.minecraft.world.level.block.RotatedPillarBlock(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_PILLAR_SLAB =
+            registerBlock("grette_pillar_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_PILLAR_STAIRS =
+            registerBlock("grette_pillar_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_PILLAR.get().defaultBlockState(), gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_PILLAR_WALL =
+            registerBlock("grette_pillar_wall", () -> new cn.dancingsnow.neoecoprototype1201.block.grette
+                    .GretteWallBlock(gretteBuildingProperties()));
+
+    public static final RegistryObject<Block> GRETTE_CRYSTAL_BRICKS =
+            registerBlock("grette_crystal_bricks", () -> new Block(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CRYSTAL_BRICK_SLAB =
+            registerBlock("grette_crystal_brick_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CRYSTAL_BRICK_STAIRS =
+            registerBlock("grette_crystal_brick_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_CRYSTAL_BRICKS.get().defaultBlockState(), gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CRYSTAL_BRICK_WALL =
+            registerBlock("grette_crystal_brick_wall", () -> new cn.dancingsnow.neoecoprototype1201.block.grette
+                    .GretteWallBlock(gretteBuildingProperties()));
+
+    public static final RegistryObject<Block> GRETTE_CHISELED_CRYSTAL_BLOCK =
+            registerBlock("grette_chiseled_crystal_block", () -> new Block(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CHISELED_CRYSTAL_SLAB =
+            registerBlock("grette_chiseled_crystal_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CHISELED_CRYSTAL_STAIRS =
+            registerBlock("grette_chiseled_crystal_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_CHISELED_CRYSTAL_BLOCK.get().defaultBlockState(), gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_CHISELED_CRYSTAL_WALL =
+            registerBlock("grette_chiseled_crystal_wall", () -> new cn.dancingsnow.neoecoprototype1201.block.grette
+                    .GretteWallBlock(gretteBuildingProperties()));
+
+    public static final RegistryObject<Block> GRETTE_SMOOTH_CRYSTAL_BLOCK =
+            registerBlock("grette_smooth_crystal_block", () -> new Block(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_SMOOTH_CRYSTAL_SLAB =
+            registerBlock("grette_smooth_crystal_slab",
+                    () -> new net.minecraft.world.level.block.SlabBlock(gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_SMOOTH_CRYSTAL_STAIRS =
+            registerBlock("grette_smooth_crystal_stairs", () -> new net.minecraft.world.level.block.StairBlock(
+                    GRETTE_SMOOTH_CRYSTAL_BLOCK.get().defaultBlockState(), gretteBuildingProperties()));
+    public static final RegistryObject<Block> GRETTE_SMOOTH_CRYSTAL_WALL =
+            registerBlock("grette_smooth_crystal_wall", () -> new cn.dancingsnow.neoecoprototype1201.block.grette
+                    .GretteWallBlock(gretteBuildingProperties()));
 
     // Worst first so each lazy decay supplier names an already declared registration.
     public static final RegistryObject<Block> DAMAGED_BUDDING_GRETTE =

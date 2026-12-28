@@ -5,10 +5,10 @@
       "tag": "forge:silicon"
     },
     {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     {
-      "item": "ae2:certus_quartz_crystal"
+      "tag": "c:gems/certus_quartz"
     }
   ],
   "result": {

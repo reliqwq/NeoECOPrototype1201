@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:ingots/iron",
+    {
+      "id": "gtceu:iron_ingot",
+      "required": false
+    }
+  ]
+}

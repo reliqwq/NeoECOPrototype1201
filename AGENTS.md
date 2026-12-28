@@ -183,6 +183,20 @@ gzip 体）；③把我们的命名空间前缀换成一个没人注册的 20 �
 （现量：427 条 id 被扫、0 条缺命名空间），因为"0 问题"和"扫到 0 条"是同一个数字；控制组是把 reliqwq 配方里
 三格原料的命名空间抹掉一格 ⇒ 正好红 1 条、点名的就是那份文件，按原始字节还原后全绿。
 
+配方里的常见材料一律走标签，不写死单品：赛特斯石英晶/粉、荧石粉、红石粉、铁锭、fluix 粉、末影粉这七种原料在
+`data/c/tags/items/` 下各有 `#forge:` 基底 + `required:false` 的 `gtceu:` 桥接（`c:ingots/aluminum.json` 的口径），
+所以 GTCEu 自产赛特斯石英也能做绿晶晶格，没装 GTCEu 时标签照样解析到 AE2 / 原版物品。守卫 `check_material_tags()`
+盯四件事：配方不得再写死这些材料、用到的 `c:` 标签都在这条线发货、GT 桥接必须 `required:false`、绿晶晶格三格输入全为标签。
+现量：9 张 `c:` 标签、17 个配方标签、6 条可选 GT 桥接；控制组把绿晶晶格 A 格退回单品并把桥接改 `required:true` ⇒
+四条预期红，按原始字节还原后全绿。
+
+格力特建筑族（24 方块 + 49 配方，从 1.21.1 单向流入）由 `check_grette()` 一并兜：32 个格力特方块（24 建材 +
+8 生长族）的 Java 注册、双语 lang、blockstate、item 模型、掉落表、工具标签与指南认领，49 条配方必须是 1.20.1
+`result.item` 形状且无 1.21.1 命名空间，建材 blockstate 的 `model` 不得指向 `ae2:` 等上游模型（否则游戏里画成白色赛特斯），
+`GretteWallBlock` 默认 `up=false, waterlogged=false`。建材与生长族不同，不要求 1:1 的 `models/block/<name>.json`
+与 `textures/block/<name>.png`——它们共用 9 张贴图与模板模型。控制组把 `grette_pillar_wall.json` 的模型改指 `ae2:`
+⇒ 精确红在预期那句，还原后全绿。
+
 机魂那次（2026-11-02 晚）再加一条 `check_blockstates()`：它走 `assets/<ns>/blockstates/`，①**每一条指向我们自己命名空间的 model 都必须有对应 json**（现量：916 行里 69 条这种），②并且**合成主机的每一"形状"必须交齐四行外观**（无脸 + mind_tier 0/1/2）。这条规则存在是因为 68 行的 multipart 里少一行完全不打日志——有脸的主机只会继续画那张没脸的面板，玩家报的是"表情没换"，不是"资源缺失"。现量读数：formed 的 16 个形状 × 48 行脸。**控制组两条各自红在预期那句**：删掉一行 `mind_tier=2` ⇒ 红的正是 `('north','false','false') shape offers ['0','1','absent']`；把一张脸指到不存在的 `controller_l1_formed_face_7` ⇒ 红的正是"ships no such model"；按原始字节还原后 916/69 与 16×48 复现。
 
 ### 4.2 Java 侧的形状差（玩偶与机魂那两次搬运，逐条 javap `forge-1.20.1-47.4.20_mapped_official_1.20.1.jar` 与两颗上游 jar）

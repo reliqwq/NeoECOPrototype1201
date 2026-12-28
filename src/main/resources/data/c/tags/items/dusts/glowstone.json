@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:dusts/glowstone",
+    {
+      "id": "gtceu:glowstone_dust",
+      "required": false
+    }
+  ]
+}

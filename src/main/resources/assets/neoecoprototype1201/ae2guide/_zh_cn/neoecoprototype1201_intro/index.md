@@ -24,6 +24,29 @@ item_ids:
   - neoecoprototype1201:grette_cluster
   - neoecoprototype1201:grette_crystal
   - neoecoprototype1201:grette_crystal_block
+  - neoecoprototype1201:grette_chiseled_crystal_block
+  - neoecoprototype1201:grette_chiseled_crystal_slab
+  - neoecoprototype1201:grette_chiseled_crystal_stairs
+  - neoecoprototype1201:grette_chiseled_crystal_wall
+  - neoecoprototype1201:grette_crystal_brick_slab
+  - neoecoprototype1201:grette_crystal_brick_stairs
+  - neoecoprototype1201:grette_crystal_brick_wall
+  - neoecoprototype1201:grette_crystal_bricks
+  - neoecoprototype1201:grette_crystal_slab
+  - neoecoprototype1201:grette_crystal_stairs
+  - neoecoprototype1201:grette_crystal_wall
+  - neoecoprototype1201:grette_cut_crystal_block
+  - neoecoprototype1201:grette_cut_crystal_slab
+  - neoecoprototype1201:grette_cut_crystal_stairs
+  - neoecoprototype1201:grette_cut_crystal_wall
+  - neoecoprototype1201:grette_pillar
+  - neoecoprototype1201:grette_pillar_slab
+  - neoecoprototype1201:grette_pillar_stairs
+  - neoecoprototype1201:grette_pillar_wall
+  - neoecoprototype1201:grette_smooth_crystal_block
+  - neoecoprototype1201:grette_smooth_crystal_slab
+  - neoecoprototype1201:grette_smooth_crystal_stairs
+  - neoecoprototype1201:grette_smooth_crystal_wall
   - neoecoprototype1201:grette_crystal_dust
   - neoecoprototype1201:large_grette_bud
   - neoecoprototype1201:medium_grette_bud

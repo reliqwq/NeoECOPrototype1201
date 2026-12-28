@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "neoecoprototype1201:block/grette_chiseled_crystal_slab"
+    },
+    "type=double": {
+      "model": "neoecoprototype1201:block/grette_chiseled_crystal_block"
+    },
+    "type=top": {
+      "model": "neoecoprototype1201:block/grette_chiseled_crystal_slab_top"
+    }
+  }
+}

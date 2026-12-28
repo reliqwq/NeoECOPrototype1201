@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:dusts/redstone",
+    {
+      "id": "gtceu:redstone_dust",
+      "required": false
+    }
+  ]
+}

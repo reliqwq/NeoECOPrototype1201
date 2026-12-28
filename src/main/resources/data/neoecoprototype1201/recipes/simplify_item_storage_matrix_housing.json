@@ -6,7 +6,7 @@
       "item": "neoecoprototype1201:simplify_green_crystal_matrix"
     },
     "B": {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     "C": {
       "tag": "c:ingots/aluminum"

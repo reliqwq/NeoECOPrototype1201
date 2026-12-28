@@ -5,6 +5,8 @@
 ### 修复
 
 1. 全物品创造元件此前只列出物品，现补上本模组与 eco 两个命名空间下的流体，可从创造矩阵无限取出；流体的 source/flowing 两个注册项归一到 source，避免同一种流体列两次。元件声明的 key 类型改为从实际清单推导。1.21.1 的音乐 key 依赖 data_energistics，本线没有该机制，不列入。
+2. 常见材料配方输入改用标签：绿晶晶格、计算处理器与各外壳等 16 份配方不再写死 `ae2:certus_quartz_crystal` / `ae2:certus_quartz_dust` / `minecraft:glowstone_dust` / `minecraft:redstone` / `minecraft:iron_ingot` / `ae2:fluix_dust` / `ae2:ender_dust`，改走 `c:` 标签（`#forge:` 基底 + `required:false` 的 `gtceu:` 桥接，沿用 `c:ingots/aluminum.json` 的口径）。装了 GregTech CEu 时其自产赛特斯石英、荧石粉、红石粉、铁锭可直接用于这些配方；没装 GTCEu 时标签仍解析到 AE2 / 原版物品。
+3. 从 1.21.1 线移植格力特水晶建筑族：六大族（原块 / 切制 / 竖棱柱 / 砖 / 凿刻 / 光滑）各配台阶、楼梯、墙，连同原有 `grette_crystal_block` 共 24 个方块全部进创造栏；49 条切石 / 合成 / 熔炼配方、9 张作者亲绘蓝色板贴图、掉落表、双语名称与镐/石镐标签一并到位。模型全部用原版模板、不依赖 AE2 石英贴图；墙类默认 `up=false`，避免放置时闪柱。
 
 ## 1.1.4 (2026-12-14)
 

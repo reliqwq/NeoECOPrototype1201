@@ -16,7 +16,7 @@
             "item": "neoecoprototype1201:simplify_green_crystal_matrix"
           },
           "B": {
-            "item": "ae2:ender_dust"
+            "tag": "c:dusts/ender_pearl"
           },
           "C": {
             "item": "ae2omnicells:ender_ingot"

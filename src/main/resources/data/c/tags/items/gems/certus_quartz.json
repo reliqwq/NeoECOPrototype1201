@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:gems/certus_quartz",
+    {
+      "id": "gtceu:certus_quartz_gem",
+      "required": false
+    }
+  ]
+}

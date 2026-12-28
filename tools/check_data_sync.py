@@ -506,6 +506,91 @@ def check_recipes():
           f" {len(NBT_COPY_UPGRADES)} NBT-preserving upgrades")
 
 
+# Common materials must enter recipes through a tag, not a single hard-coded item: that is what lets
+# GregTech CEu's own certus quartz / redstone / glowstone / iron feed the same recipes. The `forge:`
+# tags come from Forge 1.20.1 itself (dusts/glowstone, dusts/redstone, ingots/iron) and AE2 15.4.10
+# (gems/certus_quartz, dusts/certus_quartz, dusts/fluix, dusts/ender_pearl); this line ships `c:`
+# aliases on top of them with required:false gtceu: bridges, the shape set by c:ingots/aluminum.json.
+MATERIAL_TAGS = {
+    "ae2:certus_quartz_crystal": "c:gems/certus_quartz",
+    "ae2:certus_quartz_dust": "c:dusts/certus_quartz",
+    "minecraft:glowstone_dust": "c:dusts/glowstone",
+    "minecraft:redstone": "c:dusts/redstone",
+    "minecraft:iron_ingot": "c:ingots/iron",
+    "ae2:fluix_dust": "c:dusts/fluix",
+    "ae2:ender_dust": "c:dusts/ender_pearl",
+}
+GT_BRIDGES = {
+    "c:gems/certus_quartz": "gtceu:certus_quartz_gem",
+    "c:dusts/certus_quartz": "gtceu:certus_quartz_dust",
+    "c:dusts/glowstone": "gtceu:glowstone_dust",
+    "c:dusts/redstone": "gtceu:redstone_dust",
+    "c:ingots/iron": "gtceu:iron_ingot",
+    "c:ingots/aluminum": "gtceu:aluminium_ingot",
+}
+# Forge 1.20.1 has no built-in c: tags; these are supplied by an optional mod (Mekanism's powder snow).
+EXTERNAL_C_TAGS = {"c:powder_snow"}
+
+
+def check_material_tags():
+    """Keep common-material recipe inputs tag-based and their optional GT bridges intact."""
+    c_tag_dir = os.path.join(RES, "data", "c", "tags", "items")
+    used = set()
+
+    def ingredients(node, in_result=False):
+        if isinstance(node, dict):
+            tag = node.get("tag")
+            if isinstance(tag, str):
+                used.add(tag)
+            item = node.get("item")
+            if isinstance(item, str) and not in_result and item in MATERIAL_TAGS:
+                problems.append(f"recipes: hard-coded common material {item} - "
+                                f"use tag {MATERIAL_TAGS[item]}")
+            for key, value in node.items():
+                ingredients(value, in_result or key == "result")
+        elif isinstance(node, list):
+            for value in node:
+                ingredients(value, in_result)
+
+    for folder, _, files in os.walk(RECIPE_DIR):
+        for name in sorted(f for f in files if f.endswith(".json")):
+            ingredients(json.load(open(os.path.join(folder, name), encoding="utf-8")))
+
+    shipped = set()
+    for folder, _, files in os.walk(c_tag_dir):
+        for name in sorted(f for f in files if f.endswith(".json")):
+            path = os.path.join(folder, name)
+            tag_id = "c:" + os.path.relpath(path, c_tag_dir).replace(os.sep, "/")[:-5]
+            shipped.add(tag_id)
+            data = json.load(open(path, encoding="utf-8"))
+            label = "data/" + tag_id[2:] + ".json"
+            if data.get("replace"):
+                problems.append(f"{label}: replace=true clobbers other mods' c: entries")
+            entries = {}
+            for entry in data.get("values", []):
+                member, required = ((entry["id"], entry.get("required", True))
+                                    if isinstance(entry, dict) else (entry, True))
+                entries[member] = required
+                if member.startswith("gtceu:") and required:
+                    problems.append(f"{label}: GT bridge {member} must be required:false"
+                                    " so packs without GTCEu load the tag")
+            expected = GT_BRIDGES.get(tag_id)
+            if expected and entries.get(expected, True) is not False:
+                problems.append(f"{label}: missing optional GT bridge {expected}"
+                                " (required:false)")
+    for tag in sorted(set(MATERIAL_TAGS.values()) | (used - EXTERNAL_C_TAGS)):
+        if tag.startswith("c:") and tag not in shipped:
+            problems.append(f"recipes: c: tag {tag} has no file under data/c/tags/items/"
+                            " - Forge 1.20.1 ships no built-in c: tags")
+    green = os.path.join(RECIPE_DIR, "simplify_green_crystal_matrix.json")
+    green_keys = json.load(open(green, encoding="utf-8"))["key"]
+    if any("tag" not in entry for entry in green_keys.values()):
+        problems.append("recipes/simplify_green_crystal_matrix.json: every key must be a tag"
+                        " so GT's certus quartz can craft the green crystal matrix")
+    print(f"material tags: {len(shipped)} c: tags shipped, {len(used)} tags used in recipes,"
+          f" {len(GT_BRIDGES)} optional GT bridges")
+
+
 MODEL_DIR = os.path.join(ASSET_DIR, "models")
 TEXTURE_DIR = os.path.join(ASSET_DIR, "textures")
 BLOCKSTATE_DIR = os.path.join(ASSET_DIR, "blockstates")
@@ -892,14 +977,30 @@ def check_grette():
     copied translation cannot hide a missing block/item. Loot predicates need a separate format check:
     1.21 component predicates are ignored by 1.20.1 and would make Silk Touch drops unconditional.
     """
+    # Six AE2-style building families (main block + slab / stairs / wall), with grette_crystal_block
+    # already part of the earlier growth-family block list.
+    building = {"grette_crystal_slab", "grette_crystal_stairs", "grette_crystal_wall",
+                "grette_cut_crystal_block", "grette_cut_crystal_slab", "grette_cut_crystal_stairs",
+                "grette_cut_crystal_wall", "grette_pillar", "grette_pillar_slab",
+                "grette_pillar_stairs", "grette_pillar_wall", "grette_crystal_bricks",
+                "grette_crystal_brick_slab", "grette_crystal_brick_stairs", "grette_crystal_brick_wall",
+                "grette_chiseled_crystal_block", "grette_chiseled_crystal_slab",
+                "grette_chiseled_crystal_stairs", "grette_chiseled_crystal_wall",
+                "grette_smooth_crystal_block", "grette_smooth_crystal_slab",
+                "grette_smooth_crystal_stairs", "grette_smooth_crystal_wall"}
     blocks = {"small_grette_bud", "medium_grette_bud", "large_grette_bud", "grette_cluster",
               "grette_crystal_block", "flawless_budding_grette", "flawed_budding_grette",
-              "chipped_budding_grette", "damaged_budding_grette"}
+              "chipped_budding_grette", "damaged_budding_grette"} | building
     materials = {"grette_crystal", "grette_crystal_dust"}
     java = os.path.join(os.path.dirname(RES), "java", "cn", "dancingsnow", NS)
     growth_path = os.path.join(java, "block", "grette", "GretteBuddingBlock.java")
     if not os.path.isfile(growth_path):
         problems.append("grette: growth class missing from the target package directory")
+    wall_path = os.path.join(java, "block", "grette", "GretteWallBlock.java")
+    if (not os.path.isfile(wall_path)
+            or ".setValue(UP, false)" not in open(wall_path, encoding="utf-8").read()
+            or ".setValue(WATERLOGGED, false)" not in open(wall_path, encoding="utf-8").read()):
+        problems.append("grette: GretteWallBlock must default up=false and waterlogged=false")
     block_java = open(os.path.join(java, "registration", "ModRegistration.java"), encoding="utf-8").read()
     item_java = open(os.path.join(java, "Registration.java"), encoding="utf-8").read()
     for names, text, pattern in ((blocks, block_java, r'registerBlock\(\s*"([a-z0-9_]+)"'),
@@ -913,8 +1014,16 @@ def check_grette():
             key = ("block." if name in blocks else "item.") + NS + "." + name
             if key not in LANG_KEYS[loc]:
                 problems.append(f"grette: {loc} is missing {key}")
-    for folder, names in (("blockstates", blocks), ("models/block", blocks),
-                          ("models/item", blocks | materials), ("textures/block", blocks),
+    # Growth blocks carry one model and one texture each; the building family instead shares nine
+    # textures and composes slabs/stairs/walls from template models named by its blockstates.
+    shared_textures = {"grette_chiseled_crystal_block_bottom", "grette_chiseled_crystal_block_side",
+                       "grette_chiseled_crystal_block_top", "grette_crystal_bricks",
+                       "grette_cut_crystal_block", "grette_pillar_bottom", "grette_pillar_side",
+                       "grette_pillar_top", "grette_smooth_crystal_block"}
+    for folder, names in (("blockstates", blocks),
+                          ("models/block", blocks - building),
+                          ("models/item", blocks | materials),
+                          ("textures/block", (blocks - building) | shared_textures),
                           ("textures/item", materials)):
         for name in sorted(names):
             suffix = ".png" if folder.startswith("textures/") else ".json"
@@ -948,7 +1057,7 @@ def check_grette():
                     check_loot(child)
 
         check_loot(loot)
-        expected = [] if name == "grette_crystal_block" else [[{
+        expected = [] if name in building or name == "grette_crystal_block" else [[{
             "enchantment": "minecraft:silk_touch", "levels": {"min": 1}}]]
         if predicates != expected:
             problems.append(f"grette: {name} needs the 1.20.1 Silk Touch predicate, got {predicates}")
@@ -977,7 +1086,32 @@ def check_grette():
                 or data.get("ingredients") != {"middle": {"tag": "forge:gems/grette"}}
                 or data.get("result") != {"item": NS + ":grette_crystal_dust", "count": 1}):
             problems.append("grette: dust recipe must inscribe forge:gems/grette into one dust (1.20.1 item key)")
-    print("grette: 9 block/item pairs, 2 materials, models, loot predicates and Forge tags checked")
+    # 24 building blocks also demand their own blockstates/models, 49 crafting/stonecutting recipes,
+    # and no upstream model reference (a blockstate pointing at ae2:quadtz_pillar would pass a
+    # our-namespace-only model check yet draw white AE2 quartz in game).
+    building_recipes = [name for name in os.listdir(RECIPE_DIR)
+                        if name.startswith("grette_") and name.endswith(".json")]
+    if len(building_recipes) != 49:
+        problems.append(f"grette: expected 49 building recipes, found {len(building_recipes)}")
+    for name in building_recipes:
+        data = json.load(open(os.path.join(RECIPE_DIR, name), encoding="utf-8"))
+        if data.get("type") == "minecraft:stonecutting":
+            # 1.20.1 SingleItemRecipe$Serializer reads result as a flat string and count at top level.
+            if not isinstance(data.get("result"), str) or not isinstance(data.get("count", 1), int):
+                problems.append(f"grette: recipes/{name} must use 1.20.1 stonecutting result string"
+                                " and top-level count")
+        elif "id" in data.get("result", {}) or "item" not in data.get("result", {}):
+            problems.append(f"grette: recipes/{name} must use 1.20.1 result.item, not 1.21 result.id")
+        for key, value in walk_strings(data):
+            if key in ("tag", "item", "result") and isinstance(value, str) and value.startswith("neoecoprototype:"):
+                problems.append(f"grette: recipes/{name} still uses the other line's namespace {value}")
+    for name in sorted({"grette_crystal_block"} | building):
+        path = os.path.join(BLOCKSTATE_DIR, name + ".json")
+        for key, value in walk_strings(json.load(open(path, encoding="utf-8"))):
+            if key == "model" and not value.startswith(NS + ":block/grette"):
+                problems.append(f"grette: blockstates/{name}.json points at upstream model {value}")
+    print(f"grette: {len(blocks)} block/item pairs (24 building + 8 growth), {len(materials)} materials,"
+          f" {len(building_recipes)} building recipes, models, loot predicates and Forge tags checked")
 
 
 def check_cold_content():
@@ -1425,6 +1559,7 @@ def main():
         return 1
     check_pages()
     check_recipes()
+    check_material_tags()
     check_data_ids()
     check_models()
     check_texture_frames()

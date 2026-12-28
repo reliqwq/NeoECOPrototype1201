@@ -3,13 +3,13 @@
   "category": "misc",
   "key": {
     "A": {
-      "item": "ae2:certus_quartz_crystal"
+      "tag": "c:gems/certus_quartz"
     },
     "B": {
-      "item": "minecraft:glowstone_dust"
+      "tag": "c:dusts/glowstone"
     },
     "D": {
-      "item": "ae2:certus_quartz_dust"
+      "tag": "c:dusts/certus_quartz"
     }
   },
   "pattern": [
