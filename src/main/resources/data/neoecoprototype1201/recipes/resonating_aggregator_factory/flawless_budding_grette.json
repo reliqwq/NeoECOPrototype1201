@@ -1,0 +1,47 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "ae2cs"
+        }
+      ],
+      "recipe": {
+        "type": "ae2cs:resonating_aggregator_factory_recipe_serializer",
+        "energy_cost": 16000,
+        "inputs": [
+          {
+            "count": 64,
+            "item": "ae2cs:resonating_entanglement_core"
+          },
+          {
+            "count": 64,
+            "item": "ae2cs:crystal_growth_core"
+          },
+          {
+            "count": 128,
+            "item": "neoecoprototype1201:grette_crystal"
+          },
+          {
+            "count": 128,
+            "item": "neoecoprototype1201:grette_cluster"
+          },
+          {
+            "count": 128,
+            "item": "neoecoprototype1201:grette_crystal_block"
+          },
+          {
+            "count": 1,
+            "item": "neoecoprototype1201:end_cryotheum_ore"
+          }
+        ],
+        "result": {
+          "count": 1,
+          "item": "neoecoprototype1201:flawless_budding_grette"
+        }
+      }
+    }
+  ]
+}

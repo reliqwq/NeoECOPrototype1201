@@ -1,0 +1,25 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "ae2cs"
+        }
+      ],
+      "recipe": {
+        "type": "ae2cs:crystal_pulverizer_recipe_serializer",
+        "energy_cost": 8000,
+        "input": {
+          "count": 1,
+          "tag": "c:gems/grette"
+        },
+        "result": {
+          "count": 1,
+          "item": "neoecoprototype1201:grette_crystal_dust"
+        }
+      }
+    }
+  ]
+}

@@ -3,19 +3,22 @@
   "category": "misc",
   "key": {
     "A": {
-      "item": "neoecoprototype1201:simplify_crafting_casing"
+      "item": "ae2:16k_crafting_storage"
     },
     "B": {
-      "item": "ae2:calculation_processor"
+      "item": "neoecoprototype1201:simplify_powered_me_interface"
     },
     "C": {
-      "item": "minecraft:piston"
+      "item": "neoecoprototype1201:simplify_crafting_casing"
+    },
+    "D": {
+      "item": "ae2:fluix_block"
     }
   },
   "pattern": [
-    "AAA",
-    "BCB",
-    "AAA"
+    "ABA",
+    "DCD",
+    "ACA"
   ],
   "result": {
     "item": "neoecoprototype1201:simplify_crafting_worker",

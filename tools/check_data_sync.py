@@ -9,6 +9,7 @@ Exit 0 = every reference resolves. Exit 1 = the printed lines name what does not
 """
 import json
 import gzip
+import hashlib
 import os
 import re
 import struct
@@ -427,6 +428,13 @@ def check_recipes():
                                     " - the game drops the recipe")
             mods = {gated_by(member) for member in all_ids(data)}
             mods.discard(None)
+            # A mod-specific recipe serializer (mekanism:crushing, advanced_ae:reaction, ae2cs:...,
+            # ae2lt:...) needs the same forge:mod_loaded guard even when every ingredient is ours.
+            serializer = (data["recipes"][0]["recipe"] if data.get("type") == "forge:conditional"
+                          else data).get("type", "")
+            type_ns = serializer.split(":", 1)[0]
+            if type_ns not in ("minecraft", "forge", NS, "neoecoae", "ae2"):
+                mods.add(type_ns)
             entries = data.get("recipes", []) if data.get("type") == "forge:conditional" else []
             declared = {condition.get("modid")
                         for entry in entries
@@ -686,6 +694,11 @@ def check_ecop_crafting_units():
     for form in ("simplify_crafting_unit_block_formed", "simplify_crafting_storage_4m_formed"):
         if f'"block/crafting/{form}"' not in client or "BuiltInModelHooks.addBuiltInModel" not in client:
             problems.append(f"Prototype1201Client: formed built-in model {form} not registered")
+    for block in ("CRAFTING_UNIT_BLOCK", "CRAFTING_STORAGE_4M_BLOCK"):
+        if (f"ModRegistration.{block}.get(), net.minecraft.client.renderer.RenderType.cutout()"
+                not in client):
+            problems.append(f"Prototype1201Client: {block} needs RenderType.cutout() so the"
+                            " transparent light sprite does not render as a black base")
     for name in ("simplify_crafting_unit", "simplify_crafting_storage_4m"):
         recipe = json.load(open(os.path.join(RECIPE_DIR, name + ".json"), encoding="utf-8"))
         if recipe.get("result") != {"item": NS + ":" + name, "count": 1}:
@@ -797,6 +810,100 @@ def check_small_parity():
             problems.append(f"assets/{rel}: art is not the 1.21.1 final version")
     print(f"small parity: 2 hidden advancements, {len(aliases)} c: tag aliases and 2 final art"
           " files checked")
+
+
+def check_recipe_parity():
+    """1.21.1's late recipe adjustments: small-bulk, worker/EC9, mother-rock dust and grette compat."""
+    def recipe(name):
+        return json.load(open(os.path.join(RECIPE_DIR, name + ".json"), encoding="utf-8"))
+
+    for name, housing in (("simplify_small_bulk_storage_cell", "megacells:mega_item_cell_housing"),
+                          ("simplify_small_bulk_fluid_storage_cell", "megacells:mega_fluid_cell_housing")):
+        r = recipe(name)
+        body = r["recipes"][0]["recipe"]
+        if (body.get("type") != "minecraft:crafting_shapeless"
+                or body.get("ingredients", []).count({"item": "megacells:cell_component_1m"}) != 2):
+            problems.append(f"recipes/{name}.json: expected shapeless with two 1M components")
+    for name, housing in (("simplify_small_bulk_storage_matrix_housing",
+                           "megacells:mega_item_cell_housing"),
+                          ("simplify_small_bulk_fluid_storage_matrix_housing",
+                           "megacells:mega_fluid_cell_housing")):
+        body = recipe(name)["recipes"][0]["recipe"]
+        if (body.get("type") != "minecraft:crafting_shapeless"
+                or set(json.dumps(x, sort_keys=True) for x in body.get("ingredients", [])) != {
+                    json.dumps({"item": housing}, sort_keys=True),
+                    json.dumps({"item": NS + ":simplify_green_crystal_matrix"}, sort_keys=True)}):
+            problems.append(f"recipes/{name}.json: expected shapeless housing + green crystal matrix")
+    worker = recipe("simplify_crafting_worker")
+    if (worker.get("pattern") != ["ABA", "DCD", "ACA"]
+            or worker.get("key", {}).get("A") != {"item": "ae2:16k_crafting_storage"}):
+        problems.append("recipes/simplify_crafting_worker.json: expected 1.21.1 ABA/DCD/ACA recipe")
+    ec9 = recipe("ec9_processor_assembler")
+    if (ec9.get("pattern") != ["BCB", "CAC", "DCD"]
+            or ec9.get("key", {}).get("A") != {"item": "neoecoae:crafting_worker"}):
+        problems.append("recipes/ec9_processor_assembler.json: expected 1.21.1 BCB/CAC/DCD recipe")
+    dust = recipe("inscriber/grette_mother_rock_dust")
+    if (dust.get("type") != "ae2:inscriber"
+            or dust.get("ingredients", {}).get("middle") != {"tag": "forge:budding_blocks"}):
+        problems.append("recipes/inscriber/grette_mother_rock_dust.json: expected budding_blocks"
+                        " inscriber easter egg")
+    compat = {
+        "crushing/grette_crystal_dust": ("mekanism", "mekanism:crushing"),
+        "pulverizer/grette_crystal_dust": ("ae2cs", "ae2cs:crystal_pulverizer_recipe_serializer"),
+        "crystal_catalyzer/flawless_budding_grette": ("ae2lt", "ae2lt:crystal_catalyzer"),
+        "crystal_catalyzer/grette_crystal_block": ("ae2lt", "ae2lt:crystal_catalyzer"),
+        "crystal_catalyzer/grette_crystal_block_dust": ("ae2lt", "ae2lt:crystal_catalyzer"),
+        "resonating_aggregator_factory/flawless_budding_grette": (
+            "ae2cs", "ae2cs:resonating_aggregator_factory_recipe_serializer"),
+    }
+    for name, (mod, rtype) in compat.items():
+        data = recipe(name)
+        if data.get("type") != "forge:conditional":
+            problems.append(f"recipes/{name}.json: must be forge:conditional gated on {mod}")
+            continue
+        entry = data["recipes"][0]
+        if (entry["conditions"] != [{"type": "forge:mod_loaded", "modid": mod}]
+                or entry["recipe"].get("type") != rtype):
+            problems.append(f"recipes/{name}.json: expected {mod} gate and {rtype} serializer")
+    for folder, _, files in os.walk(RECIPE_DIR):
+        for name in sorted(f for f in files if f.endswith(".json")):
+            if "advanced_ae:reaction" in open(os.path.join(folder, name), encoding="utf-8").read():
+                problems.append(f"{name}: AAE 1.20.1 uses CompoundTag/IngredientStack codecs, not"
+                                " 1.21.1's input_fluid/output - copying it crashes RecipeManager")
+    transform = recipe("transform/grette_crystal_from_dust")
+    if (transform.get("type") != "ae2:transform"
+            or transform.get("circumstance") != {"type": "fluid", "tag": "minecraft:water"}
+            or transform.get("result") != {"count": 2, "item": NS + ":grette_crystal"}):
+        problems.append("recipes/transform/grette_crystal_from_dust.json: expected AE2 water transform"
+                        " yielding two crystals")
+    # Growth-family art was still on the old teal palette while the building family had been synced.
+    art = {
+        "textures/block/chipped_budding_grette.png":
+            "0685571ea2ae7ba74097b1d462823874fcacfbb123774ba126f771df4ffbbf4d",
+        "textures/block/flawed_budding_grette.png":
+            "be63846d9f65ef7a68766a4db6a702866ec90fa144bfa324867401fcb8701110",
+        "textures/block/flawless_budding_grette.png":
+            "90126c268325224499a1aac3946a955f7ceeeaa62b8581ff7c45c4665b4d80cf",
+        "textures/block/damaged_budding_grette.png":
+            "85681799ceba24469e2b62f8cdd3f471c1910240cdfc5a31588832bfa0657ca5",
+        "textures/block/small_grette_bud.png":
+            "d39d56755da355e18679d51d91487e3dca9565993b308ded7b28da7d5c76ce56",
+        "textures/block/medium_grette_bud.png":
+            "446a61baf79c7900900f4d7692e5e9e24a2d0e75f4e669ade7c7d8f015f97bf7",
+        "textures/block/large_grette_bud.png":
+            "17000c114f8cf9e2427e66ba79322f515f6b6d6bc105210818694bdbea4955a9",
+        "textures/item/grette_crystal_dust.png":
+            "ba79a00c11eee96b8d71f36bee24a698b9595fda681769edf29534cbe934bfeb",
+        "textures/block/grette_cluster.png":
+            "03d613919ab532ac0da6a3cef734e4b5fe52a43b2733bb4a7d145f52304169b2",
+    }
+    for rel, digest in art.items():
+        path = os.path.join(ASSET_DIR, rel)
+        if (not os.path.isfile(path)
+                or hashlib.sha256(open(path, "rb").read()).hexdigest() != digest):
+            problems.append(f"assets/{rel}: growth-family art is not the 1.21.1 final palette")
+    print(f"recipe parity: 7 adjusted recipes, {len(compat) + 2} grette compat recipes and"
+          f" {len(art)} growth-family art files checked")
 
 
 MODEL_DIR = os.path.join(ASSET_DIR, "models")
@@ -1818,6 +1925,7 @@ def main():
     check_l1_energy_cell()
     check_ecop_crafting_units()
     check_small_parity()
+    check_recipe_parity()
     check_data_ids()
     check_models()
     check_texture_frames()

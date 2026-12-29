@@ -56,3 +56,15 @@
 
 `quartz_glass` / `quartz_vibrant_glass` 未纳入：AE2 玻璃靠 16 帧连接纹理和自己的渲染器，配方还要 `ae2:all_quartz_dust`，
 与这批纯原版模型的建筑块不是一个做法。
+
+## 生长族色板与兼容配方（2026-12-29 补齐）
+
+此前按 `grette_` 前缀同步建筑族贴图时漏掉了母岩四档（`{chipped,flawed,flawless,damaged}_budding_grette.png`）、
+三档芽（`{small,medium,large}_grette_bud.png`）、`grette_cluster.png` 与 `grette_crystal_dust.png`，
+母岩一直停在旧青绿版；现已逐字节同步 1.21.1 蓝色板定稿，`check_recipe_parity()` 用 sha256 锁住这 9 张图。
+
+两批配方口径同步：7 条既有配方（小宗矩阵/外壳无序、工人核心、EC9 装配室、压印器母岩粉彩蛋）与
+8 条格力特兼容配方（Mek 粉碎、AE2 晶能粉碎、`ae2:transform` 清水冷浴、3 条 ae2lt 催化器、
+ae2cs 谐振聚合）。本线缺 `neoecoae:workstation_recovery_coolants` 与 `sky_stone_cryotheum_ore`，
+分别改用 `minecraft:water` 与 `end_cryotheum_ore`；AAE 1.20.1 的反应仓配方序列化器与 1.21.1 不兼容，
+两条 `advanced_ae:reaction` 暂缓并由守卫反向禁止。

@@ -1,0 +1,31 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "ae2lt"
+        }
+      ],
+      "recipe": {
+        "type": "ae2lt:crystal_catalyzer",
+        "catalyst": {
+          "item": "neoecoprototype1201:flawless_budding_grette"
+        },
+        "catalystCount": 1,
+        "inputFluid": {
+          "id": "neoecoae:cryotheum_solution",
+          "amount": 1000
+        },
+        "output": {
+          "harvestBlock": "neoecoprototype1201:grette_cluster",
+          "count": 16
+        },
+        "energyPerCycle": 100000,
+        "lightningCost": 1,
+        "lightningTier": "high_voltage"
+      }
+    }
+  ]
+}

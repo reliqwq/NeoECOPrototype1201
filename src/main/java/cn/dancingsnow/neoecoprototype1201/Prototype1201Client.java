@@ -225,6 +225,15 @@ public final class Prototype1201Client {
                                     .CraftingStorage4MModelProvider(
                                     ((appeng.block.crafting.AbstractCraftingUnitBlock<?>)
                                             ModRegistration.CRAFTING_UNIT_BLOCK.get()).type)));
+            // AE2 15.4.10 puts its own CRAFTING_UNIT / CRAFTING_STORAGE_* in InitRenderTypes.CUTOUT_BLOCKS,
+            // but our two custom units are not on that list and default to the solid layer. LightBakedModel
+            // draws a transparent light sprite over the base shell (424/512 pixels alpha=0), so in solid
+            // those holes render black and cover the shell. Forge 47 reads render layers from this table
+            // for built-in models, not from a JSON render_type key.
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                    ModRegistration.CRAFTING_UNIT_BLOCK.get(), net.minecraft.client.renderer.RenderType.cutout());
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                    ModRegistration.CRAFTING_STORAGE_4M_BLOCK.get(), net.minecraft.client.renderer.RenderType.cutout());
             // Forge 47 keeps fluid render layers in its client table. Both halves need the entry.
             var translucent = net.minecraft.client.renderer.RenderType.translucent();
             net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(

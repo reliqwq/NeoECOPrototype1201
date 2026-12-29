@@ -1,0 +1,13 @@
+{
+  "type": "ae2:inscriber",
+  "mode": "inscribe",
+  "ingredients": {
+    "middle": {
+      "tag": "forge:budding_blocks"
+    }
+  },
+  "result": {
+    "item": "neoecoprototype1201:grette_crystal_dust",
+    "count": 1
+  }
+}

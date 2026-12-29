@@ -11,6 +11,8 @@
 5. 从 1.21.1 线移植 ECOP 合成 CPU 方块：`simplify_crafting_unit`（ECOP并行合成单元，16 并行线程）与 `simplify_crafting_storage_4m`（4M ECOP合成存储器，4M 字节 + 16 并行线程），两者都以 AE2 的 `CraftingBlockEntity` 作为 CPU 成员；对着已放置的单元使用 `simplify_storage_component_4m` 就地升级，空手潜行右键拆回组件。CT1 并行核心配方的 A 格同步改用 ECOP 并行合成单元，中英指南补齐两方块与配方。
 6. 补齐 1.21.1 的零碎数据：两条隐藏成就（`ec9_assembler` 获得 L1-EC9 处理器装配室、`eco_delight` 食用格力特冰淇淋）与中英文案；14 张 `c:` 标签别名（矿石 / 格力特宝石与粉 / 生长族，方块与物品双侧）；`end_cryotheum_ore.png` 与 `grette_crystal.png` 更新到 1.21.1 最终版。
 7. 同步 1.21.1 12-29 的格力特建筑族定稿：补 `#minecraft:walls` / `#minecraft:stairs` / `#minecraft:slabs` 三个原版方块标签（此前缺 `walls` 导致相邻墙连接状态不联动）；六族新增 6 张相位对齐 `_tiled` 贴图，48 个楼梯/墙模型改指连续纹理，并同步 8 张定稿贴图与凿刻块动画贴图。
+8. 修好 ECOP 合成单元成型后的黑色底板：AE2 15.4.10 把自家 crafting unit 注册进 `InitRenderTypes.CUTOUT_BLOCKS`，我们两个自定义单元默认落在 `solid` 层，`simplify_crafting_storage_4m_light.png` 的透明像素（424/512）被当成不透明黑色盖住底板；现显式给两个方块注册 `RenderType.cutout()`。
+9. 同步格力特母岩/芽/粉 8 张贴图的 1.21.1 蓝色板定稿（此前母岩四档仍是旧青绿版），并跟进 1.21.1 的两批配方修改：小宗三族矩阵与外壳改无序、工人核心与 EC9 装配室配方口径、压印器母岩粉彩蛋配方，以及 8 条格力特兼容配方（Mek 粉碎、AE2 晶能粉碎与世界交互、ae2lt 催化器、ae2cs 谐振聚合，均带 `forge:conditional` 门控；本线 `transform` 改用清水冷浴、`resonating_aggregator_factory` 用末地凛冰矿替代本线缺失的天外矿）。AAE 1.20.1 的反应仓配方走 CompoundTag/IngredientStack codec，与 1.21.1 格式不兼容，这两条暂缓。
 
 ## 1.1.4 (2026-12-14)
 

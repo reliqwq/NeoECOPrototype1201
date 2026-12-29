@@ -1,0 +1,19 @@
+{
+  "type": "ae2:transform",
+  "circumstance": {
+    "type": "fluid",
+    "tag": "minecraft:water"
+  },
+  "ingredients": [
+    {
+      "item": "neoecoae:energized_fluix_crystal"
+    },
+    {
+      "item": "neoecoprototype1201:grette_crystal_dust"
+    }
+  ],
+  "result": {
+    "count": 2,
+    "item": "neoecoprototype1201:grette_crystal"
+  }
+}

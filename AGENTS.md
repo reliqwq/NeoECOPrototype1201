@@ -218,8 +218,23 @@ ECOP 合成 CPU 方块（`simplify_crafting_unit` + `simplify_crafting_storage_4
 `useItemOn(ItemInteractionResult)`；AE2 15.4.10 的 `AbstractCraftingUnitModelProvider` /
 `CraftingCubeModel` / `LightBakedModel` / `UnitBakedModel` 与 21.x 同签名，formed 模型的 JSON 是空 `{}`、
 由 `ModelBakeryMixin` 在烘焙时向 `BuiltInModelHooks` 取。CT1 并行核心配方的 A 格已按 1.21.1 改为
-`simplify_crafting_unit`。控制组把 4M 容量改 `1L << 21` 并把升级配方 A 格改指 `ae2:crafting_unit` ⇒
-三条预期红，还原后全绿。
+`simplify_crafting_unit`。**客户端眼验抓到的 1.20.1 专属坑**：AE2 15.4.10 在 `InitRenderTypes` 里把自家
+crafting unit 注册为 `RenderType.cutout()`（NeoForge 19.x 则走模型的 `getRenderTypes`），我们的两个方块不在
+那张表里，默认 `solid` 会把 `simplify_crafting_storage_4m_light.png` 的 424/512 个透明像素画成纯黑盖住底板；
+`Prototype1201Client` 必须显式 `ItemBlockRenderTypes.setRenderLayer(..., RenderType.cutout())`，守卫同步盯住
+这两个注册。控制组把 4M 容量改 `1L << 21`、升级配方 A 格改指 `ae2:crafting_unit`、把 cutout 退回 solid ⇒
+四条预期红，还原后全绿。
+
+配方口径与母岩色板由 `check_recipe_parity()` 兜：7 条既有配方调整（小宗矩阵/外壳无序、工人核心、
+EC9 装配室、母岩粉压印器彩蛋）、8 条格力特兼容配方，以及 9 张生长族贴图的最终版 sha256
+（母岩四档此前漏同步，仍是旧青绿版；建筑族按 `grette_` 前缀同步时没覆盖到这些名字）。
+AAE 1.20.1 的 `ReactionChamberRecipeSerializer` 用 `"output"` CompoundTag codec + `"input_items"`/
+`"fluid"`/`"energy"`（IngredientStack codec），与 1.21.1 的 `input_fluid`/`output` 完全不同；照抄会让
+dev server 在 `RecipeManager.fromJson` 抛 NPE 崩溃，守卫反向禁止 `advanced_ae:reaction` 再次出现。
+本线无 `neoecoae:workstation_recovery_coolants` 流体标签，`ae2:transform` 冷浴改 `minecraft:water`；
+本线无 `sky_stone_cryotheum_ore`，谐振聚合改 `end_cryotheum_ore`。守卫的门控判据也补了一条：**mod 专属
+配方序列化器（如 `mekanism:crushing`、`advanced_ae:reaction`）的命名空间本身就要求 `forge:mod_loaded`，
+即使所有原料 id 都是本线无条件注册的**。
 
 零碎对齐由 `check_small_parity()` 兜：两条隐藏成就（`ec9_assembler` 父 `assembler_built`、
 `eco_delight` 父 `root`，均用 1.20.1 的 `display.icon.item`；`minecraft:consume_item` 触发器经
