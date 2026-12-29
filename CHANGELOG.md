@@ -7,6 +7,9 @@
 1. 全物品创造元件此前只列出物品，现补上本模组与 eco 两个命名空间下的流体，可从创造矩阵无限取出；流体的 source/flowing 两个注册项归一到 source，避免同一种流体列两次。元件声明的 key 类型改为从实际清单推导。1.21.1 的音乐 key 依赖 data_energistics，本线没有该机制，不列入。
 2. 常见材料配方输入改用标签：绿晶晶格、计算处理器与各外壳等 16 份配方不再写死 `ae2:certus_quartz_crystal` / `ae2:certus_quartz_dust` / `minecraft:glowstone_dust` / `minecraft:redstone` / `minecraft:iron_ingot` / `ae2:fluix_dust` / `ae2:ender_dust`，改走 `c:` 标签（`#forge:` 基底 + `required:false` 的 `gtceu:` 桥接，沿用 `c:ingots/aluminum.json` 的口径）。装了 GregTech CEu 时其自产赛特斯石英、荧石粉、红石粉、铁锭可直接用于这些配方；没装 GTCEu 时标签仍解析到 AE2 / 原版物品。
 3. 从 1.21.1 线移植格力特水晶建筑族：六大族（原块 / 切制 / 竖棱柱 / 砖 / 凿刻 / 光滑）各配台阶、楼梯、墙，连同原有 `grette_crystal_block` 共 24 个方块全部进创造栏；49 条切石 / 合成 / 熔炼配方、9 张作者亲绘蓝色板贴图、掉落表、双语名称与镐/石镐标签一并到位。模型全部用原版模板、不依赖 AE2 石英贴图；墙类默认 `up=false`，避免放置时闪柱。
+4. 跟随 1.21.1 的 L1 能源元件与配方口径：新增独立的 `l1_energy_cell`（100,000 AE，复用 AE2 的 `EnergyCellBlock`），子系统能量仓容量提到 200,000 AE 且配方改为 `DED/BRB/DED` 消耗一个独立能源元件；并行合成单元与计算并行核心配方互换，三种通讯接口配方补入 L1 供能接口。本线无 `charged_green_crystal_matrix`，供能接口装配室配方仍用超导处理器。
+5. 从 1.21.1 线移植 ECOP 合成 CPU 方块：`simplify_crafting_unit`（ECOP并行合成单元，16 并行线程）与 `simplify_crafting_storage_4m`（4M ECOP合成存储器，4M 字节 + 16 并行线程），两者都以 AE2 的 `CraftingBlockEntity` 作为 CPU 成员；对着已放置的单元使用 `simplify_storage_component_4m` 就地升级，空手潜行右键拆回组件。CT1 并行核心配方的 A 格同步改用 ECOP 并行合成单元，中英指南补齐两方块与配方。
+6. 补齐 1.21.1 的零碎数据：两条隐藏成就（`ec9_assembler` 获得 L1-EC9 处理器装配室、`eco_delight` 食用格力特冰淇淋）与中英文案；14 张 `c:` 标签别名（矿石 / 格力特宝石与粉 / 生长族，方块与物品双侧）；`end_cryotheum_ore.png` 与 `grette_crystal.png` 更新到 1.21.1 最终版。
 
 ## 1.1.4 (2026-12-14)
 

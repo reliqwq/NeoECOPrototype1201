@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
  * lower tier L1 (internal index 0):
  * <ul>
  *   <li>per storage cell bytes : 1 MiB (1 &lt;&lt; 20)</li>
- *   <li>per energy cell       : 100 000 AE</li>
+ *   <li>per energy cell       : 200 000 AE</li>
  * </ul>
  * Because {@code IECOTier#compareTo} compares {@link #getTier()}, an L1 host
  * (index 0) accepts only cells whose tier index is &le; 0 (i.e. our own L1
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
  * the intended upgrade path.
  */
 public enum SimplifyTier implements IECOTier {
-    L1(0, 1L << 20, 100_000L, 1L << 20, 1, 1, 16, 1),
+    L1(0, 1L << 20, 200_000L, 1L << 20, 1, 1, 16, 1),
     /** The energized computation cell: same tier index, four times the CPU bytes. */
     L1_REINFORCED(0, 1L << 20, 100_000L, 5_242_880L, 1, 1, 128, 4),
     /**

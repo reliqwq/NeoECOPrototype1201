@@ -402,6 +402,19 @@ public final class ModBlockEntities {
                     DollCraftingUnitBlock::tick,
                     () -> ModRegistration.FUMO_DOLL_YANG120_CPU_BLOCK.get());
 
+    /**
+     * The ECOP plain unit and 4M crafting storage also use AE2's crafting block entity unchanged, so the
+     * CPU calculator collects them; their own types keep AE2's representative-item table honest.
+     */
+    public static final RegistryObject<BlockEntityType<CraftingBlockEntity>> CRAFTING_UNIT_BE =
+            registerType("simplify_crafting_unit", CraftingBlockEntity.class,
+                    (type, pos, state) -> new CraftingBlockEntity(type, pos, state),
+                    () -> ModRegistration.CRAFTING_UNIT_BLOCK.get());
+    public static final RegistryObject<BlockEntityType<CraftingBlockEntity>> CRAFTING_STORAGE_4M_BE =
+            registerType("simplify_crafting_storage_4m", CraftingBlockEntity.class,
+                    (type, pos, state) -> new CraftingBlockEntity(type, pos, state),
+                    () -> ModRegistration.CRAFTING_STORAGE_4M_BLOCK.get());
+
     private ModBlockEntities() {
     }
 }

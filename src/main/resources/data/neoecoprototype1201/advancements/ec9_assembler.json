@@ -1,0 +1,32 @@
+{
+  "parent": "neoecoprototype1201:assembler_built",
+  "display": {
+    "icon": {
+      "item": "neoecoprototype1201:ec9_processor_assembler"
+    },
+    "title": {
+      "translate": "advancement.neoecoprototype1201.ec9_assembler.title"
+    },
+    "description": {
+      "translate": "advancement.neoecoprototype1201.ec9_assembler.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "neoecoprototype1201:ec9_processor_assembler"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

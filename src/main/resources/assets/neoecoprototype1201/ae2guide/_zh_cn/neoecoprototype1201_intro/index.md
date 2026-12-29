@@ -8,6 +8,7 @@ item_ids:
   - neoecoprototype1201:simplify_storage_interface
   - neoecoprototype1201:simplify_storage_network_interface
   - neoecoprototype1201:simplify_green_crystal_matrix
+  - neoecoprototype1201:l1_energy_cell
   - neoecoprototype1201:simplify_green_aluminum_casing
   - neoecoprototype1201:chipped_budding_grette
   - neoecoprototype1201:cryotheum_ice_cream_bucket

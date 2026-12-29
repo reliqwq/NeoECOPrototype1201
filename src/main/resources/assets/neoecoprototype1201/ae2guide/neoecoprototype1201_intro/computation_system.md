@@ -18,6 +18,8 @@ item_ids:
   - neoecoprototype1201:energized_computation_cell_4m
   - neoecoprototype1201:simplify_computation_transmitter
   - neoecoprototype1201:simplify_computation_cell_1m
+  - neoecoprototype1201:simplify_crafting_unit
+  - neoecoprototype1201:simplify_crafting_storage_4m
 ---
 
 # L1 Computation System
@@ -81,4 +83,26 @@ Lengthening means adding transmitters, drives, threading cores and parallel core
 | Energized computation core | eco's Integrated Working Station | 3 × ECO - C4 Extensible Computation Subsystem Host, 8 × Green Crystal Matrix, 4 × Not So Mysterious Cube, for 66,600 FE |
 
 The other two - the **Energized Reinforced Threading Core** and the **ECO - CE1R Flash Crystal Array** - carry their ingredients on the [L1 Processor Assembler](processor_assembler.md) and are not repeated here.
+
+## ECOP crafting CPU blocks
+
+A separate group of [AE2 crafting CPU](ae2:items-blocks-machines/crafting_cpu_multiblock.md) blocks - independent of the computation multiblock above. **ECOP Parallel Crafting Unit** is also an ingredient of the CT1 Parallel Core.
+
+<Row>
+  <BlockImage id="neoecoprototype1201:simplify_crafting_unit" scale="4"></BlockImage>
+  <BlockImage id="neoecoprototype1201:simplify_crafting_storage_4m" scale="4"></BlockImage>
+</Row>
+
+- **ECOP Parallel Crafting Unit**: **16** co-processor threads per block, no crafting storage of its own.
+- **4M ECOP Crafting Storage** (<ItemLink id="neoecoprototype1201:simplify_crafting_storage_4m" />): **4M bytes** of crafting storage plus **16** co-processor threads per block; right-click an already placed unit with a <ItemLink id="neoecoprototype1201:simplify_storage_component_4m" /> to upgrade it in place, and shift-right-click with an empty hand to take the component back.
+
+The ECOP Parallel Crafting Unit's recipe:
+
+<RecipeFor id="neoecoprototype1201:simplify_crafting_unit" />
+
+It is also an ingredient of <ItemLink id="neoecoprototype1201:simplify_computation_parallel_core" /> (CT1 Parallel Core).
+
+The 4M ECOP Crafting Storage's recipe:
+
+<RecipeFor id="neoecoprototype1201:simplify_crafting_storage_4m" />
 

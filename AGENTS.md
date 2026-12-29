@@ -83,8 +83,8 @@ jar 放在 `参考模组/`，拷贝时去掉 `+` 免得 Gradle 当动态版本�
 
 **`ambient_occlusion` 已经拍了（2026-11-21，reliqwq 拍的"整仓发光面"那条）。** 283 条发光面的 forge_data
 全部写死 `"ambient_occlusion": false`（114 处 true 改写 + 149 处补写，64 份模型），与 eco 20.5.3 自己 830/830
-的口径对齐。闸的 census 现在就是全平读数（false 283 / true 0 / absent 0）——未来任何一条发光面不带显式
-false 都会让这一行偏掉，照着查即可。
+的口径对齐。闸的 census 现在就是全平读数（false 287 / true 0 / absent 0，2026-12-28 移植 L1 能源元件时
+`cell_base.json` 又带来 4 条）——未来任何一条发光面不带显式 false 都会让这一行偏掉，照着查即可。
 
 **批量改 JSON 不许走 `json.dumps` 回合。** 试过：199 个标记改动被 17041 行新增埋掉（每个文件的数组都被重排），
 而且第一版行扫描写坏了 190 份模型（只留下元素行，`git checkout --` 整目录回滚）。现在的做法是**只动文本行**，
@@ -196,6 +196,35 @@ gzip 体）；③把我们的命名空间前缀换成一个没人注册的 20 �
 `GretteWallBlock` 默认 `up=false, waterlogged=false`。建材与生长族不同，不要求 1:1 的 `models/block/<name>.json`
 与 `textures/block/<name>.png`——它们共用 9 张贴图与模板模型。控制组把 `grette_pillar_wall.json` 的模型改指 `ae2:`
 ⇒ 精确红在预期那句，还原后全绿。
+
+L1 能源元件（独立 100,000 AE 蓄电块 + 子系统能量仓 200,000 AE，跟 1.21.1 最新口径）由 `check_l1_energy_cell()`
+兜：AE2 `EnergyCellBlock` 注册、`SimplifyTier.L1` 的 200_000L、8 条相关配方的形状与产量、5 档 level 模型、
+`cell_base.json` 四条发光面（`forge_data` + `ambient_occlusion:false` + `cutout_mipped`）与双语名称。
+本线没有 1.21.1 的 `charged_green_crystal_matrix`（充电配方链尚未移植），所以 L1 供能接口装配室配方仍用
+`neoecoae:superconducting_processor`，对应指南表也未改；三个普通接口的合成用途 tooltip 同样因为没有集中
+tooltip 处理器而暂缓。控制组把 `SimplifyTier.L1` 退回 100_000L 并把能量仓配方退回 `ABA/BCB/ABA` ⇒
+两条预期红，按原始字节还原后全绿。
+
+ECOP 合成 CPU 方块（`simplify_crafting_unit` + `simplify_crafting_storage_4m`，16 线程 + 4M 字节）由
+`check_ecop_crafting_units()` 兜：两个 `ICraftingUnitType` 的 bytes/threads、两个方块与两个 AE2
+`CraftingBlockEntity` 类型的注册、`CraftingUnit4MInstallMixin` 在 mixins.json、客户端两个
+`BuiltInModelHooks.addBuiltInModel` 的 formed 模型、10 张贴图、两条配方与掉落表、双语 lang、工具标签和
+指南 `item_ids`。1.20.1 与 1.21.1 的关键差：`AbstractCraftingUnitBlock` 的交互是 `use` 返回
+`InteractionResult`（本线 `mappings channel: 'official'` 下 dev/prod 都是 Mojang 名 `use`，所以 mixin 用
+`remap=false` 直钉 `use`；写混淆名 `m_6227_` 会 `Mixin apply failed`），而不是
+`useItemOn(ItemInteractionResult)`；AE2 15.4.10 的 `AbstractCraftingUnitModelProvider` /
+`CraftingCubeModel` / `LightBakedModel` / `UnitBakedModel` 与 21.x 同签名，formed 模型的 JSON 是空 `{}`、
+由 `ModelBakeryMixin` 在烘焙时向 `BuiltInModelHooks` 取。CT1 并行核心配方的 A 格已按 1.21.1 改为
+`simplify_crafting_unit`。控制组把 4M 容量改 `1L << 21` 并把升级配方 A 格改指 `ae2:crafting_unit` ⇒
+三条预期红，还原后全绿。
+
+零碎对齐由 `check_small_parity()` 兜：两条隐藏成就（`ec9_assembler` 父 `assembler_built`、
+`eco_delight` 父 `root`，均用 1.20.1 的 `display.icon.item`；`minecraft:consume_item` 触发器经
+javap 量过在 1.20.1 就存在）、14 张 `c:` 标签别名（`c:ores/cryotheum` 按本线三个矿石写，
+`c:gems`/`c:dusts` 聚合本线先前那 7 张材料标签）、以及两张最终版贴图的 sha256。注意 1.20.1 的
+`c:` 标签 id 省去了 `items/` / `blocks/` 这一层目录，守卫解析 `#c:` 引用时要按所在目录补回去。
+控制组把成就 `icon.item` 改回 `id`、把标签引用改指不存在的标签、在贴图尾追加一字节 ⇒ 四条预期红，
+还原后全绿。
 
 机魂那次（2026-11-02 晚）再加一条 `check_blockstates()`：它走 `assets/<ns>/blockstates/`，①**每一条指向我们自己命名空间的 model 都必须有对应 json**（现量：916 行里 69 条这种），②并且**合成主机的每一"形状"必须交齐四行外观**（无脸 + mind_tier 0/1/2）。这条规则存在是因为 68 行的 multipart 里少一行完全不打日志——有脸的主机只会继续画那张没脸的面板，玩家报的是"表情没换"，不是"资源缺失"。现量读数：formed 的 16 个形状 × 48 行脸。**控制组两条各自红在预期那句**：删掉一行 `mind_tier=2` ⇒ 红的正是 `('north','false','false') shape offers ['0','1','absent']`；把一张脸指到不存在的 `controller_l1_formed_face_7` ⇒ 红的正是"ships no such model"；按原始字节还原后 916/69 与 16×48 复现。
 

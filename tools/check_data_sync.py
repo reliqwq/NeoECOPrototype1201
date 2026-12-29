@@ -591,6 +591,214 @@ def check_material_tags():
           f" {len(GT_BRIDGES)} optional GT bridges")
 
 
+def check_l1_energy_cell():
+    """Keep the standalone L1 battery and its 200k subsystem capacity aligned with the 1.21.1 line."""
+    tier = open(os.path.join(JAVA_DIR, "api", "SimplifyTier.java"), encoding="utf-8").read()
+    if "L1(0, 1L << 20, 200_000L," not in tier:
+        problems.append("SimplifyTier: L1 energy cell capacity must be 200_000L")
+    reg = open(os.path.join(JAVA_DIR, "registration", "ModRegistration.java"), encoding="utf-8").read()
+    if ('registerCell("l1_energy_cell"' not in reg
+            or "L1_ENERGY_CELL_CAPACITY = 100_000.0" not in reg):
+        problems.append("ModRegistration: l1_energy_cell must be a standalone 100,000 AE EnergyCellBlock")
+    cell = os.path.join(RECIPE_DIR, "l1_energy_cell.json")
+    sub = os.path.join(RECIPE_DIR, "simplify_energy_cell.json")
+    data = json.load(open(cell, encoding="utf-8"))
+    if (data.get("pattern") != ["ABA", "BCB", "ABA"]
+            or data.get("result") != {"item": NS + ":l1_energy_cell", "count": 1}
+            or data.get("key", {}).get("B") != {"item": "minecraft:glass"}
+            or data.get("key", {}).get("C") != {"item": NS + ":simplify_storage_casing"}):
+        problems.append("recipes/l1_energy_cell.json: expected ABA/BCB/ABA -> 1 with glass and"
+                        " simplify_storage_casing")
+    data = json.load(open(sub, encoding="utf-8"))
+    if (data.get("pattern") != ["DED", "BRB", "DED"]
+            or data.get("result") != {"item": NS + ":simplify_energy_cell", "count": 1}
+            or data.get("key", {}).get("E") != {"item": NS + ":l1_energy_cell"}
+            or data.get("key", {}).get("B") != {"item": "minecraft:glass"}):
+        problems.append("recipes/simplify_energy_cell.json: expected DED/BRB/DED -> 1 consuming"
+                        " l1_energy_cell and glass")
+    crafted = json.load(open(os.path.join(RECIPE_DIR, "simplify_crafting_parallel_core.json"),
+                             encoding="utf-8"))
+    computed = json.load(open(os.path.join(RECIPE_DIR, "simplify_computation_parallel_core.json"),
+                              encoding="utf-8"))
+    if crafted["result"]["count"] != 1 or computed["result"]["count"] != 4:
+        problems.append("parallel core recipes: crafting unit must yield 1 and computation core 4")
+    if (computed.get("pattern") != ["ABA", "CDC", "ABA"]
+            or computed.get("key", {}).get("A") != {"item": NS + ":simplify_crafting_unit"}):
+        problems.append("simplify_computation_parallel_core.json: expected ABA/CDC/ABA around"
+                        " simplify_crafting_unit")
+    for family in ("computation", "storage", "crafting"):
+        path = os.path.join(RECIPE_DIR, f"simplify_{family}_network_interface.json")
+        if NS + ":simplify_powered_me_interface" not in json.dumps(json.load(open(path, encoding="utf-8"))):
+            problems.append(f"recipes/simplify_{family}_network_interface.json: missing"
+                            " simplify_powered_me_interface ingredient")
+    state = json.load(open(os.path.join(BLOCKSTATE_DIR, "l1_energy_cell.json"), encoding="utf-8"))
+    variants = state.get("variants", {})
+    if set(variants) != {f"level={i}" for i in range(5)} or any(
+            v["model"] != f"{NS}:block/l1_energy_cell/cell_{i}"
+            for i, v in enumerate(variants.values())):
+        problems.append("blockstates/l1_energy_cell.json: expected five level variants naming our models")
+    base = json.load(open(os.path.join(MODEL_DIR, "block", "l1_energy_cell", "cell_base.json"),
+                          encoding="utf-8"))
+    lit = [f for e in base["elements"] for f in e["faces"].values() if "forge_data" in f]
+    if len(lit) != 4 or any(f["forge_data"].get("ambient_occlusion") is not False for f in lit):
+        problems.append("models/block/l1_energy_cell/cell_base.json: four flat-shaded lit faces"
+                        " need forge_data.ambient_occlusion=false")
+    if base.get("render_type") != "cutout_mipped":
+        problems.append("models/block/l1_energy_cell/cell_base.json: this line uses cutout_mipped")
+    for loc in ("en_us", "zh_cn"):
+        if f"block.{NS}.l1_energy_cell" not in LANG_KEYS[loc]:
+            problems.append(f"L1 energy cell: {loc} missing block name")
+    print("L1 energy cell: 100,000 AE standalone / 200,000 AE subsystem, 8 recipes and 5 level models"
+          " checked")
+
+
+def check_ecop_crafting_units():
+    """The ECOP plain crafting unit and 4M crafting storage, ported from the 1.21.1 line."""
+    java = os.path.join(os.path.dirname(RES), "java", "cn", "dancingsnow", NS)
+    for rel in ("block/crafting/CraftingUnitType.java",
+                "block/crafting/CraftingStorage4MType.java",
+                "block/crafting/CraftingUnitBlock.java",
+                "block/crafting/CraftingStorage4MBlock.java",
+                "client/renderer/blockentity/CraftingStorage4MModelProvider.java",
+                "mixin/CraftingUnit4MInstallMixin.java"):
+        if not os.path.isfile(os.path.join(java, rel)):
+            problems.append(f"ecop crafting units: missing java/{rel}")
+    storage_type = open(os.path.join(java, "block/crafting/CraftingStorage4MType.java"),
+                        encoding="utf-8").read()
+    unit_type = open(os.path.join(java, "block/crafting/CraftingUnitType.java"),
+                     encoding="utf-8").read()
+    if "BYTES_4M = 1L << 22" not in storage_type or "return 16;" not in storage_type:
+        problems.append("CraftingStorage4MType: expected 4M bytes and 16 co-processor threads")
+    if "return 0;" not in unit_type or "return 16;" not in unit_type:
+        problems.append("CraftingUnitType: expected 0 bytes and 16 co-processor threads")
+    mixins = os.path.join(os.path.dirname(os.path.dirname(ASSET_DIR)),
+                          "neoecoprototype1201.mixins.json")
+    if "CraftingUnit4MInstallMixin" not in open(mixins, encoding="utf-8").read():
+        problems.append("neoecoprototype1201.mixins.json: missing CraftingUnit4MInstallMixin")
+    reg = open(os.path.join(java, "registration/ModRegistration.java"), encoding="utf-8").read()
+    bes = open(os.path.join(java, "registration/ModBlockEntities.java"), encoding="utf-8").read()
+    client = open(os.path.join(java, "Prototype1201Client.java"), encoding="utf-8").read()
+    for name in ("simplify_crafting_unit", "simplify_crafting_storage_4m"):
+        if f'BLOCKS.register("{name}"' not in reg or f'BLOCK_ITEMS.register("{name}"' not in reg:
+            problems.append(f"ModRegistration: {name} block and item must both be registered")
+        if f'registerType("{name}", CraftingBlockEntity.class' not in bes:
+            problems.append(f"ModBlockEntities: missing AE2 crafting block entity type for {name}")
+    for form in ("simplify_crafting_unit_block_formed", "simplify_crafting_storage_4m_formed"):
+        if f'"block/crafting/{form}"' not in client or "BuiltInModelHooks.addBuiltInModel" not in client:
+            problems.append(f"Prototype1201Client: formed built-in model {form} not registered")
+    for name in ("simplify_crafting_unit", "simplify_crafting_storage_4m"):
+        recipe = json.load(open(os.path.join(RECIPE_DIR, name + ".json"), encoding="utf-8"))
+        if recipe.get("result") != {"item": NS + ":" + name, "count": 1}:
+            problems.append(f"recipes/{name}.json: expected 1.20.1 result.item = {NS}:{name}")
+        loot = json.load(open(os.path.join(DATA_DIR, "loot_tables", "blocks",
+                                           name + ".json"), encoding="utf-8"))
+        entries = loot["pools"][0]["entries"]
+        if entries[0].get("name") != NS + ":" + name:
+            problems.append(f"loot_tables/blocks/{name}.json: wrong drop")
+        for loc in ("en_us", "zh_cn"):
+            if f"block.{NS}.{name}" not in LANG_KEYS[loc]:
+                problems.append(f"ecop crafting units: {loc} missing block.{NS}.{name}")
+        bs = json.load(open(os.path.join(ASSET_DIR, "blockstates", name + ".json"), encoding="utf-8"))
+        variants = bs.get("variants", {})
+        if set(variants) != {"formed=false", "formed=true"}:
+            problems.append(f"blockstates/{name}.json: expected formed=false/formed=true")
+    upgrade = json.load(open(os.path.join(RECIPE_DIR, "simplify_crafting_storage_4m.json"),
+                             encoding="utf-8"))
+    expected_ingredients = [{k: NS + ":" + v} for k, v in
+                            (("item", "simplify_crafting_unit"),
+                             ("item", "simplify_storage_component_4m"))]
+    if upgrade.get("type") != "minecraft:crafting_shapeless" or sorted(
+            upgrade.get("ingredients", []), key=lambda d: d["item"]) != sorted(
+            expected_ingredients, key=lambda d: d["item"]):
+        problems.append("recipes/simplify_crafting_storage_4m.json: expected shapeless unit + 4M component")
+    textures = ["simplify_crafting_storage_4m.png", "simplify_crafting_storage_4m.png.mcmeta",
+                "simplify_crafting_unit_block.png"]
+    textures += ["simplify_crafting_storage_4m_" + suffix + ".png"
+                 for suffix in ("ring_corner", "ring_side_hor", "ring_side_ver", "base", "light")]
+    textures += ["simplify_crafting_storage_4m_light.png.mcmeta", "simplify_crafting_unit_base.png"]
+    for name in textures:
+        if not os.path.isfile(os.path.join(ASSET_DIR, "textures", "block", "crafting", name)):
+            problems.append(f"ecop crafting units: missing texture block/crafting/{name}")
+    for tag in ("mineable/pickaxe", "needs_stone_tool"):
+        text = open(os.path.join(os.path.dirname(DATA_DIR), "minecraft", "tags", "blocks",
+                                 tag + ".json"), encoding="utf-8").read()
+        for name in ("simplify_crafting_unit", "simplify_crafting_storage_4m"):
+            if f'"{NS}:{name}"' not in text:
+                problems.append(f"tags/blocks/{tag}.json: missing {NS}:{name}")
+    for loc in ("neoecoprototype1201_intro", "_zh_cn/neoecoprototype1201_intro"):
+        page = open(os.path.join(ASSET_DIR, "ae2guide", loc, "computation_system.md"),
+                    encoding="utf-8").read()
+        for name in ("simplify_crafting_unit", "simplify_crafting_storage_4m"):
+            if f'  - {NS}:{name}\n' not in page:
+                problems.append(f"guide/{loc}/computation_system.md: missing item_ids {NS}:{name}")
+    print("ecop crafting units: plain unit + 4M storage, 16 threads each, mixin, built-in models,"
+          " 10 textures and both guides checked")
+
+
+def check_small_parity():
+    """Small 1.21.1 parity items: two hidden advancements, c: tag aliases and two final art fixes."""
+    import hashlib
+    for name, parent, icon, trigger in (
+            ("ec9_assembler", "assembler_built", "ec9_processor_assembler", "minecraft:inventory_changed"),
+            ("eco_delight", "root", "cryotheum_ice_cream", "minecraft:consume_item")):
+        path = os.path.join(ADV_DIR, name + ".json")
+        if not os.path.isfile(path):
+            problems.append(f"advancements/{name}.json: missing hidden advancement")
+            continue
+        data = json.load(open(path, encoding="utf-8"))
+        if data.get("parent") != NS + ":" + parent:
+            problems.append(f"advancements/{name}.json: expected parent {NS}:{parent}")
+        if data.get("display", {}).get("icon") != {"item": NS + ":" + icon}:
+            problems.append(f"advancements/{name}.json: expected 1.20.1 icon.item = {NS}:{icon}")
+        if any(c.get("trigger") != trigger for c in data.get("criteria", {}).values()):
+            problems.append(f"advancements/{name}.json: expected trigger {trigger}")
+        for loc in ("en_us", "zh_cn"):
+            for suffix in ("title", "description"):
+                if f"advancement.{NS}.{name}.{suffix}" not in LANG_KEYS[loc]:
+                    problems.append(f"lang/{loc}: missing advancement.{NS}.{name}.{suffix}")
+
+    c_root = os.path.join(RES, "data", "c", "tags")
+    aliases = ("blocks/ores/cryotheum", "blocks/ores", "blocks/budding_blocks",
+               "blocks/buds", "blocks/clusters", "items/ores/cryotheum", "items/ores",
+               "items/gems/grette", "items/dusts/grette", "items/gems", "items/dusts",
+               "items/budding_blocks", "items/buds", "items/clusters")
+    for rel in aliases:
+        path = os.path.join(c_root, rel.replace("/", os.sep) + ".json")
+        if not os.path.isfile(path):
+            problems.append(f"data/c/tags/{rel}.json: missing 1.21.1 c: tag alias")
+            continue
+        data = json.load(open(path, encoding="utf-8"))
+        if data.get("replace"):
+            problems.append(f"data/c/tags/{rel}.json: replace=true clobbers other mods' c: entries")
+        for entry in data.get("values", []):
+            member = entry["id"] if isinstance(entry, dict) else entry
+            if member.startswith("#c:"):
+                # Tag ids omit the items/blocks/ layer that FileDataElement puts in the path.
+                kind = rel.split("/", 1)[0]
+                target = os.path.join(c_root, kind,
+                                      member[1:].split(":", 1)[1].replace("/", os.sep) + ".json")
+                if not os.path.isfile(target):
+                    problems.append(f"data/c/tags/{rel}.json: tag reference {member} is not shipped")
+            elif member.startswith(NS + ":"):
+                if member not in OURS:
+                    problems.append(f"data/c/tags/{rel}.json: {member} is not registered on this line")
+            else:
+                problems.append(f"data/c/tags/{rel}.json: {member} needs a namespace")
+
+    # Byte-for-byte final art from 1.21.1: end_cryotheum_ore (378653a0f) and
+    # grette_crystal (fcdc22a02, the left-edge stray pixel cleanup).
+    for rel, digest in (("textures/block/end_cryotheum_ore.png",
+                         "c4585fcbcb42031744390ece6e8a2ae20dacfdee0aa09b3b6888f08b3d007b51"),
+                        ("textures/item/grette_crystal.png",
+                         "585558141151e25e5dcebbab49478dfddc55847b57e0eb816a81f2813617d179")):
+        path = os.path.join(ASSET_DIR, rel)
+        if (not os.path.isfile(path)
+                or hashlib.sha256(open(path, "rb").read()).hexdigest() != digest):
+            problems.append(f"assets/{rel}: art is not the 1.21.1 final version")
+    print(f"small parity: 2 hidden advancements, {len(aliases)} c: tag aliases and 2 final art"
+          " files checked")
+
+
 MODEL_DIR = os.path.join(ASSET_DIR, "models")
 TEXTURE_DIR = os.path.join(ASSET_DIR, "textures")
 BLOCKSTATE_DIR = os.path.join(ASSET_DIR, "blockstates")
@@ -1560,6 +1768,9 @@ def main():
     check_pages()
     check_recipes()
     check_material_tags()
+    check_l1_energy_cell()
+    check_ecop_crafting_units()
+    check_small_parity()
     check_data_ids()
     check_models()
     check_texture_frames()

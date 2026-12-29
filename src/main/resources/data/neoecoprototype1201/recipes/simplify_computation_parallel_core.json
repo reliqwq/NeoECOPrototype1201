@@ -3,18 +3,21 @@
   "category": "misc",
   "key": {
     "A": {
-      "item": "neoecoprototype1201:simplify_computation_casing"
+      "item": "neoecoprototype1201:simplify_crafting_unit"
     },
     "B": {
-      "item": "ae2:engineering_processor"
+      "item": "ae2:calculation_processor"
     },
     "C": {
+      "item": "ae2:fluix_glass_cable"
+    },
+    "D": {
       "item": "ae2:logic_processor"
     }
   },
   "pattern": [
     "ABA",
-    "BCB",
+    "CDC",
     "ABA"
   ],
   "result": {

@@ -205,6 +205,26 @@ public final class Prototype1201Client {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            // The 4M crafting storage's formed model is built by AE2's public model hook rather than a JSON
+            // model: its model provider has to hand AE2's LightBakedModel our own base/light sprites, and
+            // AE2's own provider cannot express a custom unit type (it casts to its CraftingUnitType enum).
+            // AE2's ModelBakeryMixin resolves built-in models at bake time, so client setup is early enough.
+            appeng.hooks.BuiltInModelHooks.addBuiltInModel(
+                    ResourceLocation.fromNamespaceAndPath(Prototype1201.MOD_ID,
+                            "block/crafting/simplify_crafting_storage_4m_formed"),
+                    new appeng.client.render.crafting.CraftingCubeModel(
+                            new cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity
+                                    .CraftingStorage4MModelProvider(
+                                    ((appeng.block.crafting.AbstractCraftingUnitBlock<?>)
+                                            ModRegistration.CRAFTING_STORAGE_4M_BLOCK.get()).type)));
+            appeng.hooks.BuiltInModelHooks.addBuiltInModel(
+                    ResourceLocation.fromNamespaceAndPath(Prototype1201.MOD_ID,
+                            "block/crafting/simplify_crafting_unit_block_formed"),
+                    new appeng.client.render.crafting.CraftingCubeModel(
+                            new cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity
+                                    .CraftingStorage4MModelProvider(
+                                    ((appeng.block.crafting.AbstractCraftingUnitBlock<?>)
+                                            ModRegistration.CRAFTING_UNIT_BLOCK.get()).type)));
             // Forge 47 keeps fluid render layers in its client table. Both halves need the entry.
             var translucent = net.minecraft.client.renderer.RenderType.translucent();
             net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(

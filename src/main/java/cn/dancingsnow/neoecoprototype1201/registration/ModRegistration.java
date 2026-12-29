@@ -168,6 +168,19 @@ public final class ModRegistration {
             registerCell("energized_energy_cell_512g",
                     () -> new appeng.block.networking.EnergyCellBlock(
                             ENERGIZED_CELL_CAPACITY_256G, ENERGIZED_CELL_CAPACITY_256G / 1000.0, 6400));
+
+    /**
+     * Standalone 100,000 AE battery, the L1 counterpart of the energized cells above and the direct
+     * ingredient of the 200,000 AE subsystem energy cell. Reuses AE2's own EnergyCellBlock/BE, so the
+     * charge and its transfer to the dropped item work with no custom block entity. Priority 800 sits
+     * below AE2's dense cell (1600) and ours (3200/6400), so larger batteries fill first.
+     */
+    private static final double L1_ENERGY_CELL_CAPACITY = 100_000.0;
+
+    public static final RegistryObject<Block> L1_ENERGY_CELL_BLOCK =
+            registerCell("l1_energy_cell",
+                    () -> new appeng.block.networking.EnergyCellBlock(
+                            L1_ENERGY_CELL_CAPACITY, L1_ENERGY_CELL_CAPACITY / 1000.0, 800));
     /**
      * The assembler is our own subclass of AE2's, unlike the two interfaces above: it carries a block
      * identity of its own because the machine has to name itself to terminals (see
@@ -423,6 +436,42 @@ public final class ModRegistration {
     public static final RegistryObject<Block> SIMPLIFY_FLUID_OUTPUT_HATCH_BLOCK =
             registerBlock("simplify_fluid_output_hatch",
                     () -> new ECOFluidOutputHatchBlock(crafting()));
+
+    // ==================== ECOP crafting units (AE2 CPU members) ====================
+
+    /**
+     * An L1 plain crafting unit and its 4M storage upgrade: both are {@link appeng.block.crafting.AbstractCraftingUnitBlock}
+     * over AE2's {@link appeng.blockentity.crafting.CraftingBlockEntity}, so AE2's CPU calculator accepts them
+     * as members and sums their bytes and threads. Each contributes 16 threads (AE2's per-block hard limit),
+     * and the storage adds {@code 1L << 22} bytes; one of each forms a 32 co-processor CPU. The type is
+     * registered before the item and resolves it late through a supplier, exactly as on the plushie CPU.
+     */
+    public static final RegistryObject<Block> CRAFTING_UNIT_BLOCK =
+            BLOCKS.register("simplify_crafting_unit", ModRegistration::newCraftingUnit);
+    public static final RegistryObject<Item> CRAFTING_UNIT_ITEM =
+            BLOCK_ITEMS.register("simplify_crafting_unit",
+                    () -> new BlockItem(CRAFTING_UNIT_BLOCK.get(), new Item.Properties()));
+    public static final RegistryObject<Block> CRAFTING_STORAGE_4M_BLOCK =
+            BLOCKS.register("simplify_crafting_storage_4m", ModRegistration::newCraftingStorage4M);
+    public static final RegistryObject<Item> CRAFTING_STORAGE_4M_ITEM =
+            BLOCK_ITEMS.register("simplify_crafting_storage_4m",
+                    () -> new BlockItem(CRAFTING_STORAGE_4M_BLOCK.get(), new Item.Properties()));
+    static {
+        TAB_BLOCK_ITEMS.add(CRAFTING_UNIT_ITEM);
+        TAB_BLOCK_ITEMS.add(CRAFTING_STORAGE_4M_ITEM);
+    }
+
+    private static cn.dancingsnow.neoecoprototype1201.block.crafting.CraftingUnitBlock newCraftingUnit() {
+        return new cn.dancingsnow.neoecoprototype1201.block.crafting.CraftingUnitBlock(metal(),
+                new cn.dancingsnow.neoecoprototype1201.block.crafting.CraftingUnitType(
+                        () -> CRAFTING_UNIT_ITEM.get()));
+    }
+
+    private static cn.dancingsnow.neoecoprototype1201.block.crafting.CraftingStorage4MBlock newCraftingStorage4M() {
+        return new cn.dancingsnow.neoecoprototype1201.block.crafting.CraftingStorage4MBlock(metal(),
+                new cn.dancingsnow.neoecoprototype1201.block.crafting.CraftingStorage4MType(
+                        () -> CRAFTING_STORAGE_4M_ITEM.get()));
+    }
 
     /** The dolls' family colour, taken from the same green her lamp strip uses. */
     private static final int NAME_THEME_GREEN = 0xFF94EDAB;

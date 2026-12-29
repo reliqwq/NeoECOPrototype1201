@@ -1,0 +1,30 @@
+{
+  "parent": "neoecoprototype1201:root",
+  "display": {
+    "icon": {
+      "item": "neoecoprototype1201:cryotheum_ice_cream"
+    },
+    "title": {
+      "translate": "advancement.neoecoprototype1201.eco_delight.title"
+    },
+    "description": {
+      "translate": "advancement.neoecoprototype1201.eco_delight.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "neoecoprototype1201:cryotheum_ice_cream"
+          ]
+        }
+      }
+    }
+  }
+}
