@@ -122,6 +122,47 @@ public final class ProcessorAssemblerRecipes {
         return null;
     }
 
+    /**
+     * The recipe whose ingredients are exactly satisfied by the given stacks, in any order - the hand-fed
+     * path. A player drops materials into the machine's grid and the machine works out the recipe, with no
+     * AE2 pattern naming the output. Empty stacks are dropped before matching, so a sparse grid still reads
+     * as the three or four materials actually present. Only item-output recipes can be hand-fed: the grid
+     * holds items, so a fluid-only recipe has no way to be requested this way.
+     *
+     * <p>Walks the same declared (and, for the EC9 family, inscriber-derived) list as
+     * {@link #resolve(Level, IPatternDetails, boolean)}, but from the inputs side instead of the output
+     * side. Each non-empty grid slot stands for one unit regardless of stack size.</p>
+     */
+    @Nullable
+    public static ProcessorAssemblerRecipe resolveByInputs(Level level, ItemStack[] stacks,
+                                                           boolean includeDerived) {
+        List<ItemStack[]> units = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            if (!stack.isEmpty()) {
+                units.add(new ItemStack[] { stack });
+            }
+        }
+        if (units.isEmpty()) {
+            return null;
+        }
+        List<ProcessorAssemblerRecipe> declared = level.getRecipeManager()
+                .getAllRecipesFor(Registration.PROCESSOR_ASSEMBLER_TYPE.get());
+        for (ProcessorAssemblerRecipe recipe : declared) {
+            if (recipe.hasItemOutput() && !isDisabled(recipe) && recipe.matchesUnits(units)) {
+                return recipe;
+            }
+        }
+        if (!includeDerived || !NeoECOPrototypeServerConfig.DERIVE_PROCESSOR_RECIPES_FROM_INSCRIBER.get()) {
+            return null;
+        }
+        for (ProcessorAssemblerRecipe recipe : derived(level, declared)) {
+            if (recipe.hasItemOutput() && !isDisabled(recipe) && recipe.matchesUnits(units)) {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
     private static boolean isDisabled(ProcessorAssemblerRecipe recipe) {
         return recipe.hasItemOutput()
                 && NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.output().getItem());

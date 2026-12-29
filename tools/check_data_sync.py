@@ -906,6 +906,46 @@ def check_recipe_parity():
           f" {len(art)} growth-family art files checked")
 
 
+def check_assembler_hand_feed():
+    """The assembler's nine grid slots are a real hand-feed inventory, not a display-only preview."""
+    def java(rel):
+        return java_without_comments(open(os.path.join(JAVA_DIR, *rel.split("/")), encoding="utf-8").read())
+
+    menu = java("menu/ProcessorAssemblerMenu.java")
+    if ("DisplayOnlyGridSlot" in menu
+            or "new appeng.menu.slot.AppEngSlot(inventory, slot)" not in menu):
+        problems.append("ProcessorAssemblerMenu: grid slots must be writable AppEngSlot")
+    if os.path.isfile(os.path.join(JAVA_DIR, "menu", "DisplayOnlyGridSlot.java")):
+        problems.append("DisplayOnlyGridSlot.java: removed with the hand-fed grid, should not be shipped")
+
+    recipes = java("recipe/ProcessorAssemblerRecipes.java")
+    if "resolveByInputs(" not in recipes or "matchesUnits(units)" not in recipes:
+        problems.append("ProcessorAssemblerRecipes: missing input-side lookup resolveByInputs")
+
+    be = java("blockentity/crafting/SimplifyStonecuttingAssemblerBlockEntity.java")
+    for needle in ("private void tryStartManualJob()",
+                   "onChangeInventory(InternalInventory inv, int slot)",
+                   "public int getCraftingProgress()",
+                   "manualRecipe != null",
+                   "getCurrentPattern() != null",
+                   "grid.getTickManager().wakeDevice(node)",
+                   "new TickingRequest(1, 1, false, false)",
+                   "private long insertIntoNetwork(ItemStack stack)",
+                   "private void ejectManualOutputToNetwork()"):
+        if needle not in be:
+            problems.append(f"SimplifyStonecuttingAssemblerBlockEntity: lost {needle}")
+    tick_manual = be.split("private TickRateModulation tickManual(")[1].split("public void addAdditionalDrops")[0]
+    if ("insertIntoNetwork(product)" not in tick_manual
+            or tick_manual.find("insertIntoNetwork(product)") > tick_manual.find("wrapExternal(")):
+        problems.append("tickManual: hand-fed output must enter the AE2 network before trying neighbours")
+    if "new TickingRequest(1, 1, false)" in be:
+        problems.append("SimplifyStonecuttingAssemblerBlockEntity: 1.20.1 TickingRequest needs 4 arguments")
+    load_tag = be.split("public void loadTag(CompoundTag tag)")[1].split("@Override")[0]
+    if "tryStartManualJob();" not in load_tag:
+        problems.append("SimplifyStonecuttingAssemblerBlockEntity.loadTag: must restart hand-feed from the saved grid")
+    print("assembler hand-feed: writable 9-slot grid, input-side lookup, manual cycle and wake checked")
+
+
 MODEL_DIR = os.path.join(ASSET_DIR, "models")
 TEXTURE_DIR = os.path.join(ASSET_DIR, "textures")
 BLOCKSTATE_DIR = os.path.join(ASSET_DIR, "blockstates")
@@ -1926,6 +1966,7 @@ def main():
     check_ecop_crafting_units()
     check_small_parity()
     check_recipe_parity()
+    check_assembler_hand_feed()
     check_data_ids()
     check_models()
     check_texture_frames()

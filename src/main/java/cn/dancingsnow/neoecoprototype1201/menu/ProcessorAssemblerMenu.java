@@ -15,7 +15,10 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * The L1 processor assembler's menu: AE2's molecular-assembler layout without the encoded-pattern slot,
- * because this machine is meant to be driven by a pattern provider. The grid slots are display-only.
+ * so this machine cannot be handed a plain AE2 crafting pattern. The nine grid slots are real input slots:
+ * the player drops materials in and the machine matches them against a recipe on its own, no AE2 pattern
+ * required. A regular {@code AppEngSlot} writes through to the slot's inventory and lets the player take
+ * leftovers back, which is exactly the hand-fed behaviour wanted here.
  *
  * <p>The pattern slot is the manual hole. AE2 picks up any hand-placed crafting pattern inside
  * {@code MolecularAssemblerBlockEntity.recalculatePlan()}, which never passes {@code pushPattern} - so the
@@ -46,7 +49,7 @@ public class ProcessorAssemblerMenu extends UpgradeableMenu<SimplifyStonecutting
         InternalInventory inventory = ((SimplifyStonecuttingAssemblerBlockEntity) getHost())
                 .getSubInventory(MolecularAssemblerBlockEntity.INV_MAIN);
         for (int slot = 0; slot < GRID_SLOTS; slot++) {
-            addSlot(new DisplayOnlyGridSlot(inventory, slot), SlotSemantics.MACHINE_CRAFTING_GRID);
+            addSlot(new appeng.menu.slot.AppEngSlot(inventory, slot), SlotSemantics.MACHINE_CRAFTING_GRID);
         }
         addSlot(new OutputSlot(inventory, OUTPUT_SLOT, null), SlotSemantics.MACHINE_OUTPUT);
     }

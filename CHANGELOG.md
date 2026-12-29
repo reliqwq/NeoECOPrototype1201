@@ -13,6 +13,7 @@
 7. 同步 1.21.1 12-29 的格力特建筑族定稿：补 `#minecraft:walls` / `#minecraft:stairs` / `#minecraft:slabs` 三个原版方块标签（此前缺 `walls` 导致相邻墙连接状态不联动）；六族新增 6 张相位对齐 `_tiled` 贴图，48 个楼梯/墙模型改指连续纹理，并同步 8 张定稿贴图与凿刻块动画贴图。
 8. 修好 ECOP 合成单元成型后的黑色底板：AE2 15.4.10 把自家 crafting unit 注册进 `InitRenderTypes.CUTOUT_BLOCKS`，我们两个自定义单元默认落在 `solid` 层，`simplify_crafting_storage_4m_light.png` 的透明像素（424/512）被当成不透明黑色盖住底板；现显式给两个方块注册 `RenderType.cutout()`。
 9. 同步格力特母岩/芽/粉 8 张贴图的 1.21.1 蓝色板定稿（此前母岩四档仍是旧青绿版），并跟进 1.21.1 的两批配方修改：小宗三族矩阵与外壳改无序、工人核心与 EC9 装配室配方口径、压印器母岩粉彩蛋配方，以及 8 条格力特兼容配方（Mek 粉碎、AE2 晶能粉碎与世界交互、ae2lt 催化器、ae2cs 谐振聚合，均带 `forge:conditional` 门控；本线 `transform` 改用清水冷浴、`resonating_aggregator_factory` 用末地凛冰矿替代本线缺失的天外矿）。AAE 1.20.1 的反应仓配方走 CompoundTag/IngredientStack codec，与 1.21.1 格式不兼容，这两条暂缓。
+10. 处理器装配室九宫格改为真实输入槽：放入材料即反查配方自动开工，无需 AE2 样板；每格扣一留一、AE2 供应器推料路径保留，产物默认直接回 AE2 网络（网络收不下时才尝试相邻容器与输出槽，网络恢复后自动排空残留），九宫格数据随 AE2 内部库存 NBT 持久化，重载后自动续跑。删除只读预览槽 `DisplayOnlyGridSlot`，手动模式与 AE2 样板路径以 `getCurrentPattern()` 互斥。
 
 ## 1.1.4 (2026-12-14)
 

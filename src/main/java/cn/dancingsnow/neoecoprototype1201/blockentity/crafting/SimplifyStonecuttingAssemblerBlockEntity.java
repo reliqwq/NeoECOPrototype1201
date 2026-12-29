@@ -2,12 +2,16 @@ package cn.dancingsnow.neoecoprototype1201.blockentity.crafting;
 
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.config.Actionable;
+import appeng.api.config.PowerMultiplier;
 import appeng.api.implementations.blockentities.PatternContainerGroup;
 import appeng.api.inventories.InternalInventory;
 import appeng.api.inventories.ISegmentedInventory;
+import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridNode;
+import appeng.api.networking.energy.IEnergyService;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.networking.ticking.TickRateModulation;
+import appeng.api.networking.ticking.TickingRequest;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
@@ -62,10 +66,22 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends MolecularAssembler
 
     private static final int LEGACY_UPGRADE_SLOTS = 5;
     private static final int EC9_UPGRADE_SLOTS = 6;
+    /** AE2's assembler inventory is grid 0..8, output 9, encoded pattern 10 - the pattern slot is unused. */
+    private static final int GRID_SLOTS = 9;
+    private static final int OUTPUT_SLOT = 9;
+    /** Progress per tick and its energy tax for zero through six speed cards - AE2's own assembler curve. */
+    private static final int[] SPEED_RATE = {10, 13, 17, 20, 25, 50, 100};
+    private static final double[] SPEED_TAX = {1.0, 1.3, 1.7, 2.0, 2.5, 5.0, 10.0};
 
     private final Family family;
     @Nullable
     private final IUpgradeInventory ec9Upgrades;
+    /** Non-null while a hand-fed job is running; in-flight progress is deliberately not persisted. */
+    @Nullable
+    private ProcessorAssemblerRecipe manualRecipe;
+    private double manualProgress;
+    /** Guards against the grid's own onChangeInventory re-entering tryStartManualJob while we shrink slots. */
+    private boolean manualBusy;
 
     public SimplifyStonecuttingAssemblerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         this(type, pos, state, Family.L1);
@@ -128,6 +144,164 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends MolecularAssembler
             ec9Upgrades.readFromNBT(tag, "upgrades");
             syncParentUpgrades();
         }
+        // AE2's base class persists the whole internal inventory, including the nine hand-fed slots.
+        // In-flight progress is not saved (matching 1.21.1), so restart a cycle from the surviving grid.
+        tryStartManualJob();
+    }
+
+    @Override
+    public void onChangeInventory(InternalInventory inv, int slot) {
+        super.onChangeInventory(inv, slot);
+        if (level != null && !level.isClientSide && !manualBusy) {
+            saveChanges();
+            tryStartManualJob();
+        }
+    }
+
+    @Override
+    public int getCraftingProgress() {
+        return manualRecipe != null ? (int) manualProgress : super.getCraftingProgress();
+    }
+
+    /**
+     * Hand-fed cycle: the player fills the nine-slot grid, and the machine matches its contents against a
+     * recipe and starts on its own - no AE2 pattern, no crafting job. One unit is taken from each occupied
+     * slot when the job begins and the same back-pressure as the pattern path applies: a full output slot
+     * stops the next cycle so a result cannot be overwritten. Remaining stacks stay in the grid so the
+     * machine repeats until they run out, the way a vanilla assembler repeats a recipe.
+     */
+    private void tryStartManualJob() {
+        if (level == null || level.isClientSide || manualBusy) {
+            return;
+        }
+        // AE2's pattern path owns the grid while a plan is installed; never hijack its materials.
+        if (manualRecipe != null || getCurrentPattern() != null || super.getCraftingProgress() > 0) {
+            return;
+        }
+        InternalInventory inv = getSubInventory(MolecularAssemblerBlockEntity.INV_MAIN);
+        if (!inv.getStackInSlot(OUTPUT_SLOT).isEmpty()) {
+            return;
+        }
+        ItemStack[] held = new ItemStack[GRID_SLOTS];
+        for (int slot = 0; slot < GRID_SLOTS; slot++) {
+            held[slot] = inv.getStackInSlot(slot);
+        }
+        ProcessorAssemblerRecipe recipe = ProcessorAssemblerRecipes.resolveByInputs(
+                level, held, family == Family.EC9);
+        if (recipe == null) {
+            return;
+        }
+        manualBusy = true;
+        try {
+            for (int slot = 0; slot < GRID_SLOTS; slot++) {
+                if (!held[slot].isEmpty()) {
+                    ItemStack left = held[slot].copy();
+                    left.shrink(1);
+                    inv.setItemDirect(slot, left);
+                }
+            }
+            manualRecipe = recipe;
+            manualProgress = 0;
+            saveChanges();
+            getMainNode().ifPresent((grid, node) -> grid.getTickManager().wakeDevice(node));
+        } finally {
+            manualBusy = false;
+        }
+    }
+
+    @Override
+    public TickingRequest getTickingRequest(IGridNode node) {
+        return manualRecipe != null
+                ? new TickingRequest(1, 1, false, false)
+                : super.getTickingRequest(node);
+    }
+
+    /** Offer a finished stack to the AE2 network first; returns how many items were accepted. */
+    private long insertIntoNetwork(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        IGrid network = getMainNode().getGrid();
+        AEItemKey key = AEItemKey.of(stack);
+        if (network == null || key == null) {
+            return 0;
+        }
+        return network.getStorageService().getInventory().insert(
+                key, stack.getCount(), Actionable.MODULATE, IActionSource.ofMachine(this));
+    }
+
+    /** Drain any output slot leftovers back into the network once storage has room again. */
+    private void ejectManualOutputToNetwork() {
+        InternalInventory inv = getSubInventory(MolecularAssemblerBlockEntity.INV_MAIN);
+        ItemStack waiting = inv.getStackInSlot(OUTPUT_SLOT);
+        if (waiting.isEmpty()) {
+            return;
+        }
+        long accepted = insertIntoNetwork(waiting);
+        if (accepted <= 0) {
+            return;
+        }
+        manualBusy = true;
+        try {
+            ItemStack left = waiting.copy();
+            left.shrink((int) Math.min(left.getCount(), accepted));
+            inv.setItemDirect(OUTPUT_SLOT, left);
+            saveChanges();
+        } finally {
+            manualBusy = false;
+        }
+    }
+
+    /** Manual-mode tick, using the same speed-card curve and energy draw as AE2's assembler. */
+    private TickRateModulation tickManual(int ticksSinceLastCall) {
+        if (level == null || level.isClientSide) {
+            return TickRateModulation.SLEEP;
+        }
+        InternalInventory inv = getSubInventory(MolecularAssemblerBlockEntity.INV_MAIN);
+        ejectManualOutputToNetwork();
+        // Same back-pressure as the pattern path: never finish into an occupied output slot.
+        if (!inv.getStackInSlot(OUTPUT_SLOT).isEmpty()) {
+            return TickRateModulation.FASTER;
+        }
+        int cards = Math.min(getUpgrades().getInstalledUpgrades(AEItems.SPEED_CARD), SPEED_RATE.length - 1);
+        int rate = SPEED_RATE[cards];
+        double tax = SPEED_TAX[cards];
+        IGrid grid = getMainNode().getGrid();
+        IEnergyService energy = grid == null ? null : grid.getEnergyService();
+        double drawn = energy == null ? 0 : energy.extractAEPower(
+                (double) ticksSinceLastCall * rate * tax, Actionable.MODULATE, PowerMultiplier.CONFIG);
+        manualProgress += drawn / tax;
+        if (manualProgress >= 100) {
+            manualProgress = 0;
+            manualBusy = true;
+            try {
+                ItemStack product = manualRecipe.output();
+                // Hand-fed output goes straight back to the AE2 network; only what the network refuses
+                // tries the neighbouring containers, and whatever still remains waits in the output slot.
+                ItemStack rest = product.copy();
+                rest.shrink((int) Math.min(rest.getCount(), insertIntoNetwork(product)));
+                if (!rest.isEmpty()) {
+                    for (Direction direction : Direction.values()) {
+                        var neighbor = InternalInventory.wrapExternal(
+                                level, worldPosition.relative(direction), direction.getOpposite());
+                        if (neighbor == null) {
+                            continue;
+                        }
+                        rest = neighbor.addItems(rest);
+                        if (rest.isEmpty()) {
+                            break;
+                        }
+                    }
+                    inv.setItemDirect(OUTPUT_SLOT, rest);
+                }
+                manualRecipe = null;
+                saveChanges();
+            } finally {
+                manualBusy = false;
+            }
+            tryStartManualJob();
+        }
+        return TickRateModulation.FASTER;
     }
 
     @Override
@@ -149,6 +323,12 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends MolecularAssembler
 
     @Override
     public TickRateModulation tickingRequest(IGridNode node, int ticksSinceLastCall) {
+        if (manualRecipe != null) {
+            return tickManual(ticksSinceLastCall);
+        }
+        if (level != null && !level.isClientSide && getCurrentPattern() == null) {
+            ejectManualOutputToNetwork();
+        }
         if (ec9Upgrades == null) {
             return super.tickingRequest(node, ticksSinceLastCall);
         }

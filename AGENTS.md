@@ -236,6 +236,20 @@ dev server 在 `RecipeManager.fromJson` 抛 NPE 崩溃，守卫反向禁止 `adv
 配方序列化器（如 `mekanism:crushing`、`advanced_ae:reaction`）的命名空间本身就要求 `forge:mod_loaded`，
 即使所有原料 id 都是本线无条件注册的**。
 
+**装配室九宫格手动装料（12-30）走的是 1.20.1 的 AE2 分子装配室架构，不是 1.21.1 的自研 BE。** 1.21.1 的
+`SimplifyStonecuttingAssemblerBlockEntity` 自己实现 `activeJob`/`previewInventory`/`outputInventory`，
+本线则继承 AE2 15.4.10 的 `MolecularAssemblerBlockEntity`（`getSubInventory(INV_MAIN)` 为 grid 0..8、output 9、
+pattern 10，`getCurrentPattern()` 报告样板路径是否在跑）。所以只搬三块：菜单把 `DisplayOnlyGridSlot` 换成
+`AppEngSlot`（删掉旧类），`ProcessorAssemblerRecipes.resolveByInputs()` 从输入侧反查配方，
+BE 覆盖 `onChangeInventory` / `tickingRequest` / `getTickingRequest` / `getCraftingProgress` 实现手动周期，
+并靠 `manualBusy` 防 shrink 重入、`getCurrentPattern() != null` 与样板路径互斥、启动时
+`grid.getTickManager().wakeDevice(node)` 唤醒网格。产物默认先经 `insertIntoNetwork()` 回 AE2 网络（15.4.10 的
+`MEStorage.insert` 返回**已插入量**，不是剩余量），网络收不下才试相邻容器与输出槽；`ejectManualOutputToNetwork()`
+在网络恢复后把输出槽残留排回去。AE2 基类已持久化整个 `inv`（含 9 格），手动进度不存盘、
+`loadTag` 末尾重调 `tryStartManualJob()`，与 1.21.1 的"在制品内存态、原料不吞"口径一致。
+1.20.1 的 `TickingRequest` 构造是**四参** `(1, 1, false, false)`，照抄 1.21.1 的三参会编不过。
+`check_assembler_hand_feed()` 盯住这些接线。
+
 零碎对齐由 `check_small_parity()` 兜：两条隐藏成就（`ec9_assembler` 父 `assembler_built`、
 `eco_delight` 父 `root`，均用 1.20.1 的 `display.icon.item`；`minecraft:consume_item` 触发器经
 javap 量过在 1.20.1 就存在）、14 张 `c:` 标签别名（`c:ores/cryotheum` 按本线三个矿石写，
