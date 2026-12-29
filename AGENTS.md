@@ -194,8 +194,11 @@ gzip 体）；③把我们的命名空间前缀换成一个没人注册的 20 �
 8 生长族）的 Java 注册、双语 lang、blockstate、item 模型、掉落表、工具标签与指南认领，49 条配方必须是 1.20.1
 `result.item` 形状且无 1.21.1 命名空间，建材 blockstate 的 `model` 不得指向 `ae2:` 等上游模型（否则游戏里画成白色赛特斯），
 `GretteWallBlock` 默认 `up=false, waterlogged=false`。建材与生长族不同，不要求 1:1 的 `models/block/<name>.json`
-与 `textures/block/<name>.png`——它们共用 9 张贴图与模板模型。控制组把 `grette_pillar_wall.json` 的模型改指 `ae2:`
-⇒ 精确红在预期那句，还原后全绿。
+与 `textures/block/<name>.png`——它们共用贴图与模板模型。12-29 跟到 1.21.1 的 `a0ab64100` 定稿后，还校验
+`#minecraft:walls` / `stairs` / `slabs` 三个原版标签各 6 项（此前缺 `walls` 导致相邻墙连接状态不联动）、
+6 张相位对齐 `_tiled` 贴图与 48 个楼梯/墙模型的连续纹理引用、凿刻块动画的 `.mcmeta`，以及
+`grette_cluster.json` 保留本线 `cutout_mipped`（1.21.1 写 `cutout`）。控制组把 `grette_pillar_wall.json` 的模型改指
+`ae2:`、删一条 `walls` 成员并把墙子模型改回非 `_tiled` ⇒ 全部精确红在预期句，还原后全绿。
 
 L1 能源元件（独立 100,000 AE 蓄电块 + 子系统能量仓 200,000 AE，跟 1.21.1 最新口径）由 `check_l1_energy_cell()`
 兜：AE2 `EnergyCellBlock` 注册、`SimplifyTier.L1` 的 200_000L、8 条相关配方的形状与产量、5 档 level 模型、

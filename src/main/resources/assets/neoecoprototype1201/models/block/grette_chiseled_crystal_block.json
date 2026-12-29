@@ -1,8 +1,7 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/cube_column",
   "textures": {
-    "top": "neoecoprototype1201:block/grette_chiseled_crystal_block_top",
-    "bottom": "neoecoprototype1201:block/grette_chiseled_crystal_block_bottom",
-    "side": "neoecoprototype1201:block/grette_chiseled_crystal_block_side"
+    "end": "neoecoprototype1201:block/grette_cut_crystal_block",
+    "side": "neoecoprototype1201:block/grette_chiseled_crystal_block_side_pulse"
   }
 }

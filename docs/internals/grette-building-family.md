@@ -27,13 +27,29 @@
 - `GretteWallBlock` 覆写 `registerDefaultState` 为 `up=false, waterlogged=false`（Forge 1.20.1 的 `Block#registerDefaultState`
   是 `protected final`，可在子类构造里调），消除放置时闪柱。
 - 24 个 id 在两种语言的 `ae2guide/neoecoprototype1201_intro/index.md` 的 `item_ids` 各认领一次，否则指南索引点不开。
+- `grette_cluster.json` 保留本线的 `cutout_mipped`（1.21.1 写 `cutout`，本线 1.20.1 用带 mipmap 的层避免掠射摩尔纹）。
+
+## 12-29 定稿同步（`a0ab64100`）
+
+本线 12-28 移植的是修复前版本；2026-12-29 同步了 1.21.1 的建筑族定稿：
+
+- **补齐 `#minecraft:walls` / `#minecraft:stairs` / `#minecraft:slabs` 三个原版方块标签**，六族各 6 项。此前本线没有
+  `walls` 标签，相邻墙的连接状态不会按原版规则联动。
+- 六族新增相位对齐的 `_tiled` 贴图（`grette_crystal_block_tiled`、`grette_cut_crystal_block_tiled`、
+  `grette_pillar_side_tiled`、`grette_crystal_bricks_tiled`、`grette_chiseled_crystal_block_side_tiled`、
+  `grette_smooth_crystal_block_tiled`），**48 个楼梯/墙模型**（36 个 block 子模型 + 12 个 item 模型）改指连续纹理，
+  相邻墙与楼梯的纹路相位不再断开；主块模型不动。
+- 同步 8 张明度/署名定稿贴图与凿刻块动画 `grette_chiseled_crystal_block_side_pulse.png`（含 `.mcmeta`）。
+- `check_grette()` 扩到校验三个原版标签、6 张 `_tiled` 贴图与 48 个楼梯/墙模型的连续纹理引用；控制组删掉一条
+  `walls` 成员并把一个墙子模型改回非 `_tiled` ⇒ 精确红 3 条，按原始字节还原后全绿。
 
 ## 撞过的坑（1.21.1 原记录，本线守卫已接住）
 
 1. blockstate 仍指 `ae2:block/quartz_pillar*` 时注册、配方、测试全绿，进游戏却是白色赛特斯石英；本线 `check_grette()`
    直接校验建材 blockstate 的 `model` 必须指向本线 `block/grette*`。
-2. 凿刻块顶底各有独立花纹，模型父级必须是 `minecraft:block/cube_bottom_top`；用 `cube_column` 只暴露 `end` / `side`，
-   顶底会出品红缺图。
+2. 凿刻块早期顶底用独立花纹贴图，模型父级是 `minecraft:block/cube_bottom_top`；12-29 定稿改为 `cube_column`，
+   `end` 指 `grette_cut_crystal_block`、`side` 指带 `.mcmeta` 动画的 `grette_chiseled_crystal_block_side_pulse`，
+   因此 `top` / `bottom` 键不再存在，别把旧版模型或旧贴图单独回退。
 3. 语言键按注册名（`main` / `slab` / `stairs` / `wall`）生成，别按 `主块名 + _slab` 拼，否则 `grette_crystal_slab`
    这类名字会错位。
 4. 贴图九张共用八档色板，生成脚本与逐像素试稿在 1.21.1 线 `贴图工作区/格力特建筑族_2026-12-28/`，本线只收成品 PNG。

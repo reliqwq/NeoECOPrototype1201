@@ -1318,8 +1318,55 @@ def check_grette():
         for key, value in walk_strings(json.load(open(path, encoding="utf-8"))):
             if key == "model" and not value.startswith(NS + ":block/grette"):
                 problems.append(f"grette: blockstates/{name}.json points at upstream model {value}")
+    # 12-29 art finalisation: vanilla shape tags make adjacent walls/stairs/slabs connect, and the
+    # phase-aligned _tiled textures keep their seams continuous across neighbouring blocks.
+    mc_tags = os.path.join(RES, "data", "minecraft", "tags", "blocks")
+    for tag, suffix in (("walls", "_wall"), ("stairs", "_stairs"), ("slabs", "_slab")):
+        path = os.path.join(mc_tags, tag + ".json")
+        expected = {NS + ":" + name for name in building if name.endswith(suffix)}
+        if not os.path.isfile(path):
+            problems.append(f"grette: missing minecraft:blocks/{tag}.json")
+            continue
+        values = set(json.load(open(path, encoding="utf-8")).get("values", []))
+        if values != expected or len(expected) != 6:
+            problems.append(f"grette: minecraft:blocks/{tag}.json members {sorted(values)},"
+                            f" expected {sorted(expected)}")
+    tiled = ["grette_" + stem + "_tiled" for stem in (
+        "crystal_block", "cut_crystal_block", "pillar_side", "crystal_bricks",
+        "chiseled_crystal_block_side", "smooth_crystal_block")]
+    tiled += ["grette_chiseled_crystal_block_side_pulse"]
+    for name in tiled:
+        path = os.path.join(ASSET_DIR, "textures", "block", name + ".png")
+        if not os.path.isfile(path):
+            problems.append(f"grette: missing final art textures/block/{name}.png")
+    pulse_mcmeta = os.path.join(ASSET_DIR, "textures", "block",
+                                "grette_chiseled_crystal_block_side_pulse.png.mcmeta")
+    if not os.path.isfile(pulse_mcmeta):
+        problems.append("grette: missing animated pulse mcmeta")
+    tiled_models = 0
+    for folder, names in (("block", [f for f in os.listdir(os.path.join(MODEL_DIR, "block"))
+                                     if f.startswith("grette_")
+                                     and f.endswith(".json")
+                                     and any(f.endswith(s) for s in
+                                             ("_stairs.json", "_stairs_inner.json", "_stairs_outer.json",
+                                              "_wall_post.json", "_wall_side.json", "_wall_side_tall.json"))]),
+                          ("item", [name + ".json" for name in sorted(building)
+                                    if name.endswith(("_stairs", "_wall"))])):
+        for fname in names:
+            data = json.load(open(os.path.join(MODEL_DIR, folder, fname), encoding="utf-8"))
+            refs = [v for v in data.get("textures", {}).values()]
+            if not refs or any(not v.endswith("_tiled") for v in refs):
+                problems.append(f"grette: models/{folder}/{fname} must use phase-aligned _tiled textures")
+            else:
+                tiled_models += 1
+    if tiled_models != 48:
+        problems.append(f"grette: expected 48 _tiled stair/wall models, found {tiled_models}")
+    cluster = os.path.join(MODEL_DIR, "block", "grette_cluster.json")
+    if json.load(open(cluster, encoding="utf-8")).get("render_type") != "cutout_mipped":
+        problems.append("grette: grette_cluster.json must keep this line's cutout_mipped render type")
     print(f"grette: {len(blocks)} block/item pairs (24 building + 8 growth), {len(materials)} materials,"
-          f" {len(building_recipes)} building recipes, models, loot predicates and Forge tags checked")
+          f" {len(building_recipes)} building recipes, {tiled_models} tiled models, vanilla shape tags,"
+          f" loot predicates and Forge tags checked")
 
 
 def check_cold_content():

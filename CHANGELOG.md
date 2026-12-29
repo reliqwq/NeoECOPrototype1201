@@ -10,6 +10,7 @@
 4. 跟随 1.21.1 的 L1 能源元件与配方口径：新增独立的 `l1_energy_cell`（100,000 AE，复用 AE2 的 `EnergyCellBlock`），子系统能量仓容量提到 200,000 AE 且配方改为 `DED/BRB/DED` 消耗一个独立能源元件；并行合成单元与计算并行核心配方互换，三种通讯接口配方补入 L1 供能接口。本线无 `charged_green_crystal_matrix`，供能接口装配室配方仍用超导处理器。
 5. 从 1.21.1 线移植 ECOP 合成 CPU 方块：`simplify_crafting_unit`（ECOP并行合成单元，16 并行线程）与 `simplify_crafting_storage_4m`（4M ECOP合成存储器，4M 字节 + 16 并行线程），两者都以 AE2 的 `CraftingBlockEntity` 作为 CPU 成员；对着已放置的单元使用 `simplify_storage_component_4m` 就地升级，空手潜行右键拆回组件。CT1 并行核心配方的 A 格同步改用 ECOP 并行合成单元，中英指南补齐两方块与配方。
 6. 补齐 1.21.1 的零碎数据：两条隐藏成就（`ec9_assembler` 获得 L1-EC9 处理器装配室、`eco_delight` 食用格力特冰淇淋）与中英文案；14 张 `c:` 标签别名（矿石 / 格力特宝石与粉 / 生长族，方块与物品双侧）；`end_cryotheum_ore.png` 与 `grette_crystal.png` 更新到 1.21.1 最终版。
+7. 同步 1.21.1 12-29 的格力特建筑族定稿：补 `#minecraft:walls` / `#minecraft:stairs` / `#minecraft:slabs` 三个原版方块标签（此前缺 `walls` 导致相邻墙连接状态不联动）；六族新增 6 张相位对齐 `_tiled` 贴图，48 个楼梯/墙模型改指连续纹理，并同步 8 张定稿贴图与凿刻块动画贴图。
 
 ## 1.1.4 (2026-12-14)
 

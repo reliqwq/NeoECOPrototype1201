@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/wall_inventory",
   "textures": {
-    "wall": "neoecoprototype1201:block/grette_pillar_side"
+    "wall": "neoecoprototype1201:block/grette_pillar_side_tiled"
   }
 }
