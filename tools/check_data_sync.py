@@ -938,6 +938,35 @@ def check_recipe_parity():
                 "cell_disassembly_items", []):
             problems.append(f"recipes/disassembly/simplify_source_storage_cell_{tier}.json:"
                             " must return simplify_storage_component_" + tier)
+    # 12 pure-data recipe alignments with 1.21.1 that have no 1.20.1 API or balance exception.
+    if (recipe("pigmee_storage_cell").get("ingredients", [{}])[1].get("item") != "ae2:cell_component_1k"
+            or json.load(open(os.path.join(DISASSEMBLY_DIR, "pigmee_storage_cell.json"),
+                              encoding="utf-8"))["cell_disassembly_items"][1]["item"]
+            != "ae2:cell_component_1k"
+            or recipe("pigmee_storage_matrix_housing").get("pattern", [])[1] != "BDB"
+            or recipe("pigmee_storage_matrix_housing").get("key", {}).get("D")
+            != {"item": "minecraft:cooked_porkchop"}
+            or recipe("processor_assembler_snowball").get("result", {}).get("count") != 16
+            or recipe("simplify_crafting_pattern_bus").get("key", {}).get("C")
+            != {"item": NS + ":simplify_pattern_provider"}
+            or "neoecoae:eco_cell_component_16m" not in json.dumps(recipe("simplify_singularity_cell"))
+            or "ae2:annihilation_plane" not in json.dumps(recipe("simplify_sky_stone_dust_cell"))
+            or "neoecoae:eco_cell_component_64m" in json.dumps(recipe("simplify_sky_stone_dust_cell"))):
+        problems.append("recipe parity: pigmee / snowball / pattern bus / growing cells drifted from 1.21.1")
+    iws = {"energized_computation_core": (66600, NS + ":superconductive_interface"),
+           "fumo_doll_yang120_cpu": (16000, NS + ":simplify_crafting_storage_4m")}
+    for name, (energy, marker) in iws.items():
+        data = recipe(name)
+        if data.get("type") != "neoecoae:integrated_working_station" or data.get("energy") != energy \
+                or marker not in json.dumps(data.get("inputItems", [])):
+            problems.append(f"recipes/{name}.json: expected 1.21.1 IWS recipe")
+    for tier, marker in (("1_4", NS + ":energized_computation_cell_4m"),
+                         ("4_6", "neoecoae:eco_computation_cell_l6"),
+                         ("6_9", "neoecoae:eco_computation_cell_l9")):
+        data = recipe("integrated_working_station/migration_drive_" + tier)
+        if marker not in json.dumps(data.get("inputItems", [])):
+            problems.append(f"recipes/integrated_working_station/migration_drive_{tier}.json:"
+                            " missing 1.21.1 computation cell input")
     # Growth-family art was still on the old teal palette while the building family had been synced.
     art = {
         "textures/block/chipped_budding_grette.png":
@@ -965,7 +994,7 @@ def check_recipe_parity():
                 or hashlib.sha256(open(path, "rb").read()).hexdigest() != digest):
             problems.append(f"assets/{rel}: growth-family art is not the 1.21.1 final palette")
     print(f"recipe parity: 7 adjusted recipes, {len(compat) + 4} grette compat recipes,"
-          " 5 assembler extras, 4 synced extras, 2 source disassembly mirrors and"
+          " 5 assembler extras, 4 synced extras, 12 aligned recipes, 2 source disassembly mirrors and"
           f" {len(art)} growth-family art files checked")
 
 

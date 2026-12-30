@@ -18,6 +18,7 @@
 12. 处理器装配室改为独立方块实体，不再继承 AE2 分子装配室：AE2 15.4.10 的 `gridInv` 每格上限为 1，导致九宫格只能放一个；现自持 9 格满栈（每格 64）输入网格、1 格输出与 5/6 格升级，按 1.21.1 口径一次按最少堆叠批量消耗并产出对应份数，产物优先回 AE2 网络，并补产物预览与启动/阻塞日志。
 13. 全量对照 1.21.1 补齐仍可落地的配方与修复：`ae2_cable_interface_to_l1_powered_card` / `_superconductive_card`、`grette_crystal_block` 与 `grette_crystal_from_block`；`l1_energy_cell.json` 的 blockstate 属性从 `level=` 改为 AE2 1.20.1 实际的 `fullness=`（此前五档分档面全部加载失败）；`simplify_source_storage_cell_1m` / `_4m` 的拆解产物改回 `simplify_storage_component_1m` / `_4m`（与合成配方一致，避免免费产出 AE2 组件）；删除 `fumo_doll_kouooki` / `fumo_doll_reliqwq` 两条与 `processor_assembler_*_doll` 完全重复的配方。1.21.1 的三张生长细胞拆解表按本线设计仍不导入，依赖未移植机器/配方的 5 条同样跳过。
 14. 指南改为与 1.21.1 共用一份正文源：新增 `tools/sync_guide.py` 与 `tools/guide_local_ids.json`，从 1.21.1 的 `ae2guide/` 按本线注册内容选择性生成（命名空间与五只物品细胞别名改写；整页剔除无线通讯核心，剔除 ME 箱子、集成工作站升级卡、充能绿晶晶格三节及所有未注册 id 的行；场景经完整 NBT 编解码重写命名空间并校验 palette）。本线独有的 9 页删除，其 98 个注册 id 合入 `index.md` 的 `item_ids`，171/171 个注册 id 仍可在书里点开；现为双语各 8 页 + 4 颗场景，同步幂等。
+15. 收尾 12 条纯数据配方口径与 1.21.1 对齐：猪咪细胞与拆解改 `cell_component_1k`、外壳补熟猪排中心格；装配室雪球产量 4→16；合成样板总线改用 `simplify_pattern_provider`；奇点/天外尘细胞改 16m 组件（天外尘另补湮灭平面）；充能计算核心改 1× L4 计算系统 + 1× 超导接口；三张迁移驱动补计算单元；杨120 玩偶 CPU 改为 IWS 配方；删除 `fumo_doll_yang120.json` 这张与 `processor_assembler_yang120_doll.json` 同产物的旧版重复配方。守卫新增正向校验，控制组精确红并还原。
 
 ## 1.1.4 (2026-12-14)
 

@@ -10,11 +10,14 @@
     },
     "C": {
       "item": "minecraft:porkchop"
+    },
+    "D": {
+      "item": "minecraft:cooked_porkchop"
     }
   },
   "pattern": [
     "ABA",
-    "B B",
+    "BDB",
     "CCC"
   ],
   "result": {

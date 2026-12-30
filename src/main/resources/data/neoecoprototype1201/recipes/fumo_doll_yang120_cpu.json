@@ -1,16 +1,26 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
+  "type": "neoecoae:integrated_working_station",
+  "energy": 16000,
+  "inputItems": [
     {
+      "count": 1,
       "item": "neoecoprototype1201:fumo_doll_yang120"
     },
     {
+      "count": 64,
       "item": "neoecoprototype1201:pigmee_storage_matrix_housing"
+    },
+    {
+      "count": 32,
+      "item": "neoecoprototype1201:simplify_crafting_storage_4m"
+    },
+    {
+      "count": 16,
+      "item": "minecraft:white_wool"
     }
   ],
-  "result": {
-    "item": "neoecoprototype1201:fumo_doll_yang120_cpu",
-    "count": 1
+  "itemOutput": {
+    "count": 1,
+    "item": "neoecoprototype1201:fumo_doll_yang120_cpu"
   }
 }
