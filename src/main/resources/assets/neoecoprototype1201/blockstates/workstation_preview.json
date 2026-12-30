@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "body=true": {
+      "model": "neoecoprototype1201:block/workstation/controller_on"
+    },
+    "body=false": {
+      "model": "neoecoprototype1201:block/workstation/preview_empty"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "parent": "block/block",
+  "render_type": "cutout",
+  "textures": {
+    "cooling_screen": "neoecoae:block/working_station/cooling_controller/screen_on",
+    "particle": "neoecoae:block/working_station/casing"
+  },
+  "elements": [
+    {
+      "name": "cooling_screen",
+      "from": [
+        3,
+        3,
+        32
+      ],
+      "to": [
+        13,
+        13,
+        32
+      ],
+      "shade": false,
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#cooling_screen",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    }
+  ]
+}

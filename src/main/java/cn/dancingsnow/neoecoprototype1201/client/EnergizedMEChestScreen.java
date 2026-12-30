@@ -18,16 +18,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-
 /**
- * The single-cell screen of our ME chests. 1.20.1's AE2 has no guideme guidebook link, so only the cell
- * configuration button and right-click-on-cell shortcut are carried over from 1.21.1.
+ * The single-cell screen of our ME chests. AEBaseScreen resolves its help topic from the ItemIndex of
+ * the host's block id, so the guide button points at the chest's guide page automatically.
  */
 public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
+    private static final org.slf4j.Logger LOGGER =
+            org.slf4j.LoggerFactory.getLogger("neoeco1201-me-chest-screen");
+    private static final ResourceLocation STYLE_LOCATION =
+            new ResourceLocation(Prototype1201.MOD_ID, "screens/energized_me_chest.json");
     private static final ScreenStyle STYLE = loadStyle();
     private static final ResourceLocation GUI_TEXTURE =
             new ResourceLocation(Prototype1201.MOD_ID, "textures/gui/energized_me_chest.png");
@@ -51,16 +50,10 @@ public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
         addRenderableWidget(cellWorkbenchButton);
     }
 
-    @Override
-    protected appeng.client.guidebook.PageAnchor getHelpTopic() {
-        return null;
-    }
-
     private static ScreenStyle loadStyle() {
-        try (InputStream input = EnergizedMEChestScreen.class.getResourceAsStream(
-                "/assets/neoecoprototype1201/screens/energized_me_chest.json")) {
-            ScreenStyle style = ScreenStyle.GSON.fromJson(
-                    new InputStreamReader(input, StandardCharsets.UTF_8), ScreenStyle.class);
+        try (var reader = net.minecraft.client.Minecraft.getInstance()
+                .getResourceManager().openAsReader(STYLE_LOCATION)) {
+            ScreenStyle style = ScreenStyle.GSON.fromJson(reader, ScreenStyle.class);
             style.validate();
             Text dialogTitle = style.getText().computeIfAbsent("dialog_title", ignored -> new Text());
             Position titlePosition = new Position();
@@ -69,7 +62,8 @@ public class EnergizedMEChestScreen extends AEBaseScreen<EnergizedMEChestMenu> {
             dialogTitle.setPosition(titlePosition);
             dialogTitle.setAlign(TextAlignment.LEFT);
             return style;
-        } catch (IOException e) {
+        } catch (Exception e) {
+            LOGGER.error("failed to load Energized ME Chest style {}", STYLE_LOCATION, e);
             throw new IllegalStateException("Failed to load the Energized ME Chest screen style", e);
         }
     }

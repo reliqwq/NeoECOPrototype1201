@@ -306,9 +306,17 @@ public final class Prototype1201Client {
             net.minecraft.client.gui.screens.MenuScreens.register(
                     Registration.PROCESSOR_ASSEMBLER_MENU.get(),
                     cn.dancingsnow.neoecoprototype1201.client.ProcessorAssemblerScreen::new);
-            net.minecraft.client.gui.screens.MenuScreens.register(
-                    Registration.ENERGIZED_ME_CHEST_MENU.get(),
-                    cn.dancingsnow.neoecoprototype1201.client.EnergizedMEChestScreen::new);
+            net.minecraft.client.gui.screens.MenuScreens.<cn.dancingsnow.neoecoprototype1201.menu.EnergizedMEChestMenu,
+                    cn.dancingsnow.neoecoprototype1201.client.EnergizedMEChestScreen>register(
+                    Registration.ENERGIZED_ME_CHEST_MENU.get(), (menu, inventory, title) -> {
+                        try {
+                            return new cn.dancingsnow.neoecoprototype1201.client.EnergizedMEChestScreen(
+                                    menu, inventory, title);
+                        } catch (Throwable t) {
+                            LOGGER.error("failed to create Energized ME Chest screen", t);
+                            throw t;
+                        }
+                    });
             net.minecraft.client.gui.screens.MenuScreens.register(
                     Registration.METEORITE_DISSOCIATOR_MENU.get(),
                     cn.dancingsnow.neoecoprototype1201.client.MeteoriteDissociatorScreen::new);
@@ -339,6 +347,12 @@ public final class Prototype1201Client {
         event.registerBlockEntityRenderer(ModBlockEntities.DRIVE.get(), SimplifyDriveRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ENERGIZED_ME_CHEST.get(),
                 cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity.EnergizedMEChestRenderer::new);
+        // Our standalone assembler BEs cannot reuse AE2's molecular-assembler renderer; this clone reads
+        // the stream-synced speed-card curve so the crafting animation and particles match the 1.21.1 line.
+        event.registerBlockEntityRenderer(ModBlockEntities.STONECUTTING_ASSEMBLER.get(),
+                cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity.SimplifyAssemblerTESR::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.EC9_ASSEMBLER.get(),
+                cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity.SimplifyAssemblerTESR::new);
         // eco bakes fixed block-entity geometry into the chunk mesh, so the type has to be in its
         // table for the cell and cable to appear. The normal renderer is empty and registered only
         // because the 1.21.1 line does the same.

@@ -67,11 +67,6 @@ public class MeteoriteDissociatorScreen extends AEBaseScreen<MeteoriteDissociato
                 0xFF413F54, false);
     }
 
-    @Override
-    protected appeng.client.guidebook.PageAnchor getHelpTopic() {
-        return null;
-    }
-
     private static ScreenStyle loadStyle() {
         try (InputStream input = MeteoriteDissociatorScreen.class.getResourceAsStream(
                 "/assets/neoecoprototype1201/screens/meteorite_dissociator.json")) {

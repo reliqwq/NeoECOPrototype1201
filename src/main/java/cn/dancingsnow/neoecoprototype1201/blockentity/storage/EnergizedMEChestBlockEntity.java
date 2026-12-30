@@ -7,6 +7,7 @@ import appeng.api.config.Settings;
 import appeng.api.config.SortDir;
 import appeng.api.config.SortOrder;
 import appeng.api.config.ViewItems;
+import appeng.api.implementations.blockentities.IMEChest;
 import appeng.api.inventories.InternalInventory;
 import appeng.api.networking.GridFlags;
 import appeng.api.networking.IGrid;
@@ -75,8 +76,8 @@ import javax.annotation.Nullable;
  * configuration contract, while the GUI button opens our own cell menu.</p>
  */
 public class EnergizedMEChestBlockEntity extends AENetworkPowerBlockEntity
-        implements IStorageProvider, ITerminalHost, IPriorityHost, ISaveProvider, ServerTickingBlockEntity,
-        IECOCellWorkbenchDrive {
+        implements IStorageProvider, ITerminalHost, IMEChest, IPriorityHost, ISaveProvider,
+        ServerTickingBlockEntity, IECOCellWorkbenchDrive {
     public enum DisplayState implements StringRepresentable {
         OFF,
         ABSENT,
@@ -99,6 +100,7 @@ public class EnergizedMEChestBlockEntity extends AENetworkPowerBlockEntity
     private final IConfigManager config = new appeng.util.ConfigManager(this::saveChanges);
 
     private ItemStack cachedCellStack = ItemStack.EMPTY;
+    private SupplierStorage cellStorage;
     private StorageCell currentCell;
     private boolean currentCellFromEco;
     private UUID cellInteractionId = UUID.randomUUID();
@@ -286,6 +288,40 @@ public class EnergizedMEChestBlockEntity extends AENetworkPowerBlockEntity
         return cell == null ? CellState.ABSENT : cell.getStatus();
     }
 
+    // AE2's MEStorageMenu hands IMEChest hosts its own buffer as the power source instead of
+    // building a ChannelPowerSrc from getActionableNode().getGrid(). That matters when a chest is
+    // placed without an adjacent AE2 network: with only ITerminalHost, the menu constructor would
+    // dereference a null grid on the first click and no GUI would appear at all.
+    @Override
+    public int getCellCount() {
+        return getCell().isEmpty() ? 0 : 1;
+    }
+
+    @Override
+    public CellState getCellStatus(int slot) {
+        return slot == 0 ? getCellStatus() : CellState.ABSENT;
+    }
+
+    @Override
+    public boolean isCellBlinking(int slot) {
+        return false;
+    }
+
+    @Override
+    public Item getCellItem(int slot) {
+        return slot == 0 ? getCell().getItem() : Items.AIR;
+    }
+
+    @Override
+    public MEStorage getCellInventory(int slot) {
+        return slot == 0 ? getCurrentCell() : null;
+    }
+
+    @Override
+    public StorageCell getOriginalCellInventory(int slot) {
+        return slot == 0 ? getCurrentCell() : null;
+    }
+
     private static DisplayState displayStateOf(CellState status) {
         return switch (status) {
             case ABSENT -> DisplayState.ABSENT;
@@ -307,20 +343,38 @@ public class EnergizedMEChestBlockEntity extends AENetworkPowerBlockEntity
         if (getCurrentCell() == null) {
             player.displayClientMessage(Component.translatable(
                     "message.neoecoprototype1201.energized_me_chest.no_cell"), true);
+            // A top click on an empty chest still opens the single-cell slot menu so the player can
+            // insert a storage cell from the same face, instead of getting a dead click.
+            openCellMenu(player);
             return false;
         }
-        // 1.20.1's chest terminal is MEStorageMenu on an ITerminalHost; it reads getInventory() below,
-        // so both AE2 cells and eco cells open their own content rather than the whole grid.
-        return MenuOpener.open(MEStorageMenu.TYPE, player, MenuLocators.forBlockEntity(this));
+        // 1.20.1's chest terminal is MEStorageMenu on an ITerminalHost/IMEChest; it reads
+        // getInventory() below, so both AE2 cells and eco cells open their own content rather
+        // than the whole grid.
+        boolean opened = MenuOpener.open(MEStorageMenu.TYPE, player, MenuLocators.forBlockEntity(this));
+        if (!opened) {
+            appeng.core.AELog.warn("Could not open ME chest terminal at %s", getBlockPos());
+        }
+        return opened;
     }
 
     public void openCellMenu(Player player) {
-        MenuOpener.open(Registration.ENERGIZED_ME_CHEST_MENU.get(), player, MenuLocators.forBlockEntity(this));
+        boolean opened = MenuOpener.open(
+                Registration.ENERGIZED_ME_CHEST_MENU.get(), player, MenuLocators.forBlockEntity(this));
+        if (!opened) {
+            appeng.core.AELog.warn("Could not open ME chest cell menu at %s", getBlockPos());
+        }
     }
 
     @Override
     public MEStorage getInventory() {
-        return new SupplierStorage(this::getCurrentCell);
+        // MEStorageMenu.tick() compares storage != host.getInventory() by reference and calls
+        // setValidMenu(false) on a mismatch. Returning a fresh SupplierStorage each call would
+        // therefore close the terminal on the very first tick after opening it.
+        if (cellStorage == null) {
+            cellStorage = new SupplierStorage(this::getCurrentCell);
+        }
+        return cellStorage;
     }
 
     @Override
@@ -360,7 +414,9 @@ public class EnergizedMEChestBlockEntity extends AENetworkPowerBlockEntity
 
     @Override
     public ItemStack getMainMenuIcon() {
-        return ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get().asItem().getDefaultInstance();
+        return (getBlockState().is(ModRegistration.EC1_ME_CHEST_BLOCK.get())
+                ? ModRegistration.EC1_ME_CHEST_BLOCK.get()
+                : ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get()).asItem().getDefaultInstance();
     }
 
     @Override

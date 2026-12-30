@@ -59,6 +59,30 @@ item_ids:
 
 <RecipeFor id="neoecoprototype1201:ec9_processor_assembler" />
 
+## L1装配室集成工作站升级卡
+
+如果已经有 eco 的大型集成工作站，兼容本模组的L1 处理器装配室配方族。
+
+<GameScene interactive={true} zoom="3">
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="0" y="0" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="0" y="0" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="0" y="1" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="0" y="1" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="1" y="0" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="1" y="0" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="true" x="1" y="1" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="1" y="1" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="2" y="0" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="2" y="0" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="2" y="1" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="2" y="1" z="1" />
+  <IsometricCamera yaw="225" pitch="30" />
+</GameScene>
+
+和其它升级模块一样，这张卡在 eco 的 [大型集成工作站](neoecoae:neoecoae_intro/large_integrated_working_station.md)（<ItemLink id="neoecoae:integrated_working_station" />）中合成：
+
+<RecipeFor id="neoecoprototype1201:processor_assembly_workstation_card" />
+
 ## L1 样板供应器
 
 **L1 样板供应器**是<ItemLink id="ae2:pattern_provider" />的升级版：样板槽位从 9 个变成 **27 个**，其他内容与原版一致。

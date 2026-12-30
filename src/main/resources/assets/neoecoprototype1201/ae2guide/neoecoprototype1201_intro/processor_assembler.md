@@ -14,7 +14,7 @@ item_ids:
 
 # L1 Processor Assembler
 
-The **L1 Processor Assembler** is a green-shell version of the <ItemLink id="ae2:molecular_assembler" />: it crafts this mod's processor recipes straight from patterns, up to four sets per cycle, and can route processor recipes that produce fluid into the AE network. It runs only the curated recipes listed below - the inscriber-derived ones (another mod's press recipes) belong to the **L1-EC9** below, and ordinary molecular assembly patterns are refused. It is used with the L1 Pattern Provider below.
+The **L1 Processor Assembler** is a green-shell version of the <ItemLink id="ae2:molecular_assembler" />: it crafts this mod's processor recipes straight from patterns, up to four sets per cycle, and can route processor recipes that produce fluid into the AE network. It runs only the curated recipes listed below - the inscriber-derived ones (another mod's press recipes) belong to the **L1-EC9** below, and ordinary molecular assembly patterns are refused. It is used with the L1 Pattern Provider below. If you already own eco's large integrated working station, the the integrated workstation upgrade card section below runs this same family there.
 
 <ItemGrid>
   <ItemIcon id="neoecoprototype1201:simplify_stonecutting_assembler" />
@@ -74,6 +74,30 @@ The **L1-EC9** is the assembler's big sibling, made in a crafting table from 2 L
 <RecipeFor id="neoecoprototype1201:ec9_processor_assembler" />
 
 It runs the **same recipe family, batched**: a 64x pattern processes 64 sets in one cycle (bounded by the same server config), and it is the only machine that runs the **inscriber-derived recipes** - every press recipe another mod adds to AE2's inscriber, with no data file. It also owns the **ECOP - Structure Expansion Card** recipe (Memory Card + Aluminum Ingot + Green Crystal Matrix), which the L1 assembler and the L1 workstation module refuse. Everything else about it matches the L1 machine above: same cards, same network plumbing, same fluid-into-network delivery.
+
+## L1 Assembler Integrated Workstation Upgrade Card
+
+If you already own eco's large integrated working station, this card lets it run our processor recipe family there. Below is the smallest station with the card installed; the recipes appear in JEI / EMI under the "Large Integrated Working Station" category and are ordered in **batches of 64** - patterns smaller than one batch are rejected.
+
+<GameScene interactive={true} zoom="3">
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="0" y="0" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="0" y="0" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="0" y="1" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="0" y="1" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="1" y="0" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="1" y="0" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="true" x="1" y="1" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="1" y="1" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="2" y="0" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="2" y="0" z="1" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="2" y="1" z="0" />
+  <Block id="neoecoprototype1201:workstation_preview" p:body="false" x="2" y="1" z="1" />
+  <IsometricCamera yaw="225" pitch="30" />
+</GameScene>
+
+Like the other upgrade modules, the card is crafted in a large integrated working station:
+
+<RecipeFor id="neoecoprototype1201:processor_assembly_workstation_card" />
 
 ## L1 Pattern Provider
 

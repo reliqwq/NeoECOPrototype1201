@@ -95,8 +95,9 @@ jar 放在 `参考模组/`，拷贝时去掉 `+` 免得 Gradle 当动态版本�
 16 帧、尾帧 `{"index":15,"time":25}` 停留），blockstate 按 `fullness=N` 指到 `cell_<tier>_N`，物品模型指向空档
 面（AE2 自家 energy_cell 同款形状），旧的一档一张脉冲贴图按 README 自己的要求删除。交付包里三张物品贴图
 （pattern_generator/backup_drive/扩容卡）与两线现行逐字节相同（那包本来就是它们的出处）；**未迁内容的美术
-（寒冰冰淇淋 ×3、工作站卡、工作站 colormap）留在交付包里不进 assets**，随各族代码迁移时再走（colormap 那张
-还依赖 21.2.19 的 `WorkstationSpriteSource`，20.5.3 没有这个门，先做也没用）。（1.21.1 那条线的分档面
+（寒冰冰淇淋 ×3）留在交付包里不进 assets**，随各族代码迁移时再走。工作站卡与工作站 colormap 已随三族及
+2026-12-30 的视觉补齐迁入 assets：20.5.11 的 `WorkstationSpriteSource` 与 21.2.19 同签名（原先"20.5.3 没有这个门"
+是针对 20.5.3 的侦察，别再当成 20.5.11 的 API 墙）。（1.21.1 那条线的分档面
 早已自己整合过——reliqwq 2026-11-22 指正，本行记录原写反了。）坑：闭包遍历贴图要用**替换命名空间之前**的模型 JSON（替换后的
 `neoecoprototype1201:` 前缀永远匹配不上 `neoecoprototype:` 的判定）。
 
@@ -112,12 +113,21 @@ jar 放在 `参考模组/`，拷贝时去掉 `+` 免得 Gradle 当动态版本�
 只差这 20 个像素（蓝/橙/紫 = L4/L6/L9）。档位颜色跟**细胞**走、不跟宿主走，这条是 eco 的口径。
 **仍未眼验**：这套改动要重启客户端才看得见（他 13:30 起那一轮在这之前）。
 
+**集成工作站升级卡的视觉复用 eco 自己的 `neoecoae:workstation_palette` 图源，不另造 SpriteSourceType/mixin。**
+1.20.1 没有 `RegisterSpriteSourceTypesEvent`，但 eco 20.5.11 已用 mixin 注册该类型；`assets/minecraft/atlases/blocks.json`
+在 1.20.1 不会被多资源包自动合并，所以本线那份须**完整保留 eco 原有的 7 条 palette**，再追加
+`"neoecoprototype1201:l1"` 指向本线 colormap。eco 按 palette key 的命名空间生成
+`neoecoprototype1201:block/working_station/controller_formed/colored/l1/*` 着色贴图，恰好接上从 1.21.1 迁来的
+模型引用；静态面直接指 `neoecoae:block/working_station/*`。`ProcessorAssemblyWorkstationSupport` 传
+`IDLE_MODEL` / `WORKING_MODEL`，eco 的 `WorkstationModuleBakedModel.additionalModels` 会自动注册这两只独立模型。
+指南专用方块 `workstation_preview`（无 BlockItem）用 plain blockstate 画成型外观，绕过 GuideMe 场景无 BE 的限制；它没有物品，故不进 lang 与 `item_ids`（否则 Guideme 的 `ItemIndex` 报 unknown item），只在 `sync_guide.py` 的 `BLOCK_ONLY_IDS` 与守卫的 `check_id` 白名单里放行 `<Block>` 引用——否则同步脚本按 `OURS` 过滤会删掉双语各 12 行内联预览方块，把工作站章节的 `<GameScene>` 筛成空场景（`check_pages()` 现钉住这 12 行）。
+
 **指南自 2026-12-30 起只有一份正文源：1.21.1 的 `F:/neoecoSimplify/.../ae2guide/`。** 改完 1.21.1 后在本线跑
 `python tools/sync_guide.py`，脚本做三件事：① 命名空间 `neoecoprototype:`→`neoecoprototype1201:` 与五只物品细胞的
 别名（`simplify_item_storage_cell_*`→`prototype_item_cell_*`）；② 按本线注册内容选择性展示——删掉整页不可用的
-`subsystem_channel_module.md`、两语各三节无对应内容的章节（ME 箱子、集成工作站升级卡、充能绿晶晶格）与所有
-未注册 id 的行；③ 把本线独有注册物品（格力特建筑族、冷内容、旧名细胞等 98 个）从 `tools/guide_local_ids.json`
-合进 `index.md` 的 `item_ids`，保证 171/171 个注册 id 都能在书里点开。场景走完整 NBT 编解码（解析→重序列化
+`subsystem_channel_module.md`、两语各一节无对应内容的章节（充能绿晶晶格）与所有
+未注册 id 的行；③ 把本线独有注册物品（格力特建筑族、冷内容、旧名细胞等 100 个）从 `tools/guide_local_ids.json`
+合进 `index.md` 的 `item_ids`，保证 176/176 个注册 id 都能在书里点开。场景走完整 NBT 编解码（解析→重序列化
 逐字节相同才写）把 `neoecoprototype:` 换成我们的命名空间并校验 palette；脚本幂等，重跑字节不变。
 现量 8 页（双语各 8）+ 4 颗场景，全部由 1.21.1 派生；`check_pages()` 的五条闸门不变。
 

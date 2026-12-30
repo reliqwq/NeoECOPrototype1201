@@ -38,16 +38,16 @@ DROP_PAGES = {'subsystem_channel_module.md'}
 # eco's own guide already claims neoecoae:energized_crystal; claiming it twice makes Guideme's
 # UniqueIndex warn and sends the item to whichever page loads last.
 DROP_IDS = {'neoecoae:energized_crystal'}
+# Registered blocks with no BlockItem (guide-only preview). Valid inside <GameScene>'s <Block> tags,
+# but must not enter index.md's item_ids or Guideme's ItemIndex warns "references an unknown item".
+BLOCK_ONLY_IDS = {NS + ':workstation_preview'}
 DROP_SECTIONS = {
-    '': ('## L1 Assembler Integrated Workstation Upgrade Card',
-         '## Charged Green Crystal Lattice'),
-    '_zh_cn': ('## L1装配室集成工作站升级卡', '## 充能绿晶晶格'),
+    '': ('## Charged Green Crystal Lattice',),
+    '_zh_cn': ('## 充能绿晶晶格',),
 }
-# Two prose mentions of content absent on this line; everything else comes straight from 1.21.1.
+# One prose mention of content absent on this line; everything else comes straight from 1.21.1.
 PROSE_FIXES = {
     ('', 'processor_assembler.md'): [
-        (" If you already own eco's large integrated working station, the the integrated workstation"
-         " upgrade card section below runs this same family there.", ''),
         ('1 Charged Green Crystal Lattice', '1 Superconducting Processor'),
     ],
 }
@@ -95,7 +95,10 @@ def line_id(line):
     """The our-namespace id a single line resolves, if any."""
     m = re.search(r'\bid="(' + NS + r':[a-z0-9_.-]+)"', line)
     if m:
-        return m.group(1)
+        raw = m.group(1)
+        if raw in BLOCK_ONLY_IDS and '<Block ' in line:
+            return None
+        return raw
     m = re.match(r'^\s*icon:\s*(' + NS + r':[a-z0-9_.-]+)\s*$', line)
     if m:
         return m.group(1)

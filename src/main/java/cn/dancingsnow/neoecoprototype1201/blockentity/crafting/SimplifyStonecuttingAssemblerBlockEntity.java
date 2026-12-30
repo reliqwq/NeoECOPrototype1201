@@ -33,6 +33,7 @@ import cn.dancingsnow.neoecoprototype1201.registration.ModRegistration;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -106,8 +107,9 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
     /** Last reason a non-empty grid failed to start, so a blocked machine logs once per cause. */
     @Nullable
     private String lastManualBlocked;
-    /** Result shown in the output slot while a cycle runs; synced to the client via the update tag. */
-    private ItemStack manualDisplay = ItemStack.EMPTY;
+    /** Stream-synced animation inputs for the block's crafting renderer, matching the 1.21.1 line. */
+    private byte animationSpeed;
+    private ItemStack animationDisplay = ItemStack.EMPTY;
     /** The last pattern output we logged a refusal for, so a provider retrying every tick logs once. */
     @Nullable
     private AEItemKey refusedOutput;
@@ -190,7 +192,12 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
 
     /** The result shown in the output slot while a cycle is in flight. */
     public ItemStack getAnimationDisplay() {
-        return manualDisplay;
+        return animationDisplay;
+    }
+
+    /** Speed-card curve value driving the block's crafting animation interval. */
+    public byte getAnimationSpeed() {
+        return animationSpeed;
     }
 
     /** The pattern this machine is currently running, or null for a hand-fed batch. */
@@ -275,7 +282,8 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
         if (job == null || level == null || level.isClientSide) {
             manualRecipe = null;
             manualRuns = 0;
-            manualDisplay = ItemStack.EMPTY;
+            animationSpeed = 0;
+            animationDisplay = ItemStack.EMPTY;
             return;
         }
         ProcessorAssemblerRecipe recipe = job.recipe();
@@ -319,9 +327,11 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
         boolean handFed = job.pattern() == null;
         manualRecipe = null;
         manualRuns = 0;
-        manualDisplay = ItemStack.EMPTY;
+        animationSpeed = 0;
+        animationDisplay = ItemStack.EMPTY;
         lastManualBlocked = null;
         saveChanges();
+        markForUpdate();
         if (handFed) {
             tryStartManualJob();
         }
@@ -401,10 +411,13 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
             manualRecipe = recipe;
             manualRuns = runs;
             progress = 0;
-            manualDisplay = recipe.output();
-            LOGGER.info("[stonecutting assembler] started manual job at {}: {} x {}",
-                    worldPosition, recipe.getId(), runs);
+            int cards = Math.min(upgrades.getInstalledUpgrades(AEItems.SPEED_CARD), SPEED_RATE.length - 1);
+            animationSpeed = (byte) SPEED_RATE[cards];
+            animationDisplay = recipe.output();
+            LOGGER.info("[stonecutting assembler] started manual job at {}: {} x {} (speedCards={}, rate={})",
+                    worldPosition, recipe.getId(), runs, cards, SPEED_RATE[cards]);
             saveChanges();
+            markForUpdate();
             updateSleepiness();
             getMainNode().ifPresent((grid, node) -> grid.getTickManager().wakeDevice(node));
         } finally {
@@ -485,7 +498,9 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
         refusedOutput = null;
         activeJob = new SimplifyAssemblerJob(pattern, recipe, runs);
         progress = 0;
-        manualDisplay = recipe.hasItemOutput() ? recipe.output() : ItemStack.EMPTY;
+        int cards = Math.min(upgrades.getInstalledUpgrades(AEItems.SPEED_CARD), SPEED_RATE.length - 1);
+        animationSpeed = (byte) SPEED_RATE[cards];
+        animationDisplay = recipe.hasItemOutput() ? recipe.output() : ItemStack.EMPTY;
         markForUpdate();
         saveChanges();
         updateSleepiness();
@@ -606,14 +621,54 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
         return picked.isEmpty() ? "unknown" : String.join(" < ", picked);
     }
 
-    // ---------------------------------------------------------------- persistence and drops
+    // ---------------------------------------------------------------- client sync
+
+    /** Matches AE2's own assembler: the power light tracks grid energy, not just channel state. */
+    @Override
+    public void onMainNodeStateChanged(appeng.api.networking.IGridNodeListener.State state) {
+        if (state == appeng.api.networking.IGridNodeListener.State.GRID_BOOT) {
+            return;
+        }
+        boolean nowPowered = false;
+        IGrid grid = getMainNode().getGrid();
+        if (grid != null && getMainNode().isPowered()) {
+            nowPowered = grid.getEnergyService()
+                    .extractAEPower(1.0, Actionable.SIMULATE, PowerMultiplier.CONFIG) > 1.0E-4;
+        }
+        if (nowPowered != powered) {
+            powered = nowPowered;
+            markForUpdate();
+        }
+    }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        tag.put("manualDisplay", manualDisplay.save(new CompoundTag()));
-        return tag;
+    protected boolean readFromStream(FriendlyByteBuf buf) {
+        boolean changed = super.readFromStream(buf);
+        byte speed = buf.readByte();
+        ItemStack display = buf.readItem();
+        boolean nowPowered = buf.readBoolean();
+        changed |= speed != animationSpeed || !ItemStack.matches(display, animationDisplay)
+                || nowPowered != powered;
+        animationSpeed = speed;
+        animationDisplay = display;
+        powered = nowPowered;
+        return changed;
     }
+
+    @Override
+    protected void writeToStream(FriendlyByteBuf buf) {
+        super.writeToStream(buf);
+        buf.writeByte(animationSpeed);
+        buf.writeItem(animationDisplay);
+        buf.writeBoolean(powered);
+    }
+
+    // ---------------------------------------------------------------- persistence and drops
+
+    // No getUpdateTag() override: AEBaseBlockEntity.load() takes its fast #upd-only path only when
+    // tag.size() == 1. Adding any extra key (the old manualDisplay) forced the full loadTag() path
+    // on the client, which cleared the nine-slot grid and made hand-fed items flash out and back in
+    // on every markForUpdate(). animationDisplay now travels in writeToStream() instead.
 
     @Override
     public void saveAdditional(CompoundTag tag) {
@@ -626,20 +681,24 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
     @Override
     public void loadTag(CompoundTag tag) {
         super.loadTag(tag);
-        manualDisplay = tag.contains("manualDisplay")
-                ? ItemStack.of(tag.getCompound("manualDisplay")) : ItemStack.EMPTY;
-        manualBusy = true;
-        try {
-            previewInventory.clear();
-            previewInventory.readFromNBT(tag, "manualGrid");
-            outputInventory.clear();
-            outputInventory.readFromNBT(tag, "outputInventory");
-        } finally {
-            manualBusy = false;
+        if (tag.contains("manualGrid")) {
+            manualBusy = true;
+            try {
+                previewInventory.clear();
+                previewInventory.readFromNBT(tag, "manualGrid");
+                outputInventory.clear();
+                outputInventory.readFromNBT(tag, "outputInventory");
+            } finally {
+                manualBusy = false;
+            }
         }
-        upgrades.clear();
-        upgrades.readFromNBT(tag, "upgrades");
-        tryStartManualJob();
+        if (tag.contains("upgrades")) {
+            upgrades.clear();
+            upgrades.readFromNBT(tag, "upgrades");
+        }
+        if (level != null && !level.isClientSide()) {
+            tryStartManualJob();
+        }
     }
 
     @Override

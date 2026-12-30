@@ -137,6 +137,19 @@ public final class ModRegistration {
                             metal().noOcclusion()));
 
     /**
+     * Guide-only block with no BlockItem and no recipe: its blockstate draws the large integrated working
+     * station's working model for the processor-assembly card's guide scene. GuideMe hands the baked model
+     * {@code ModelData.EMPTY} and its level has no block entities, so eco's {@code WorkstationModuleBakedModel}
+     * cannot look up a module id there - a plain blockstate is the way around that.
+     */
+    public static final RegistryObject<Block> WORKSTATION_PREVIEW_BLOCK =
+            BLOCKS.register("workstation_preview",
+                    () -> new cn.dancingsnow.neoecoprototype1201.block.WorkstationPreviewBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                                    .strength(1.0F).noOcclusion()));
+
+    /**
      * Single-cell ME chests. The EC1 tier accepts AE2 and eco cells up to tier 0; the energized tier
      * additionally accepts eco cells up to tier 2 and the infinite item cell, and holds a 20M AE buffer.
      * Both share one block entity and one menu; the block id chooses the buffer and the cell filter.

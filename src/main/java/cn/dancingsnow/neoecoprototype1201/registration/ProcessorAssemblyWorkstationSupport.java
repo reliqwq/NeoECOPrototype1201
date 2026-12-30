@@ -62,6 +62,14 @@ public final class ProcessorAssemblyWorkstationSupport {
             id("textures/gui/workstation/processor_assembly_icon.png");
     static final ResourceLocation CIRCUIT_TEXTURE =
             id("textures/gui/workstation/processor_assembly_circuit.png");
+    /**
+     * The formed controller's appearance while this card is installed. eco 20.5.11's
+     * {@code WorkstationModuleBakedModel.additionalModels} registers both standalone models from the
+     * module record, and its {@code WorkstationSpriteSource} bakes the {@code colored/l1/*} textures
+     * from our colormap entry in {@code assets/minecraft/atlases/blocks.json}.
+     */
+    static final ResourceLocation IDLE_MODEL = id("block/workstation/controller_off");
+    static final ResourceLocation WORKING_MODEL = id("block/workstation/controller_on");
 
     private ProcessorAssemblyWorkstationSupport() {
     }
@@ -86,7 +94,7 @@ public final class ProcessorAssemblyWorkstationSupport {
         ECOWorkstationModules.register(100, new ECOWorkstationModules.Module(MODULE_ID, card,
                 Set.of(SOURCE_TYPE), Component.translatable(TITLE_KEY),
                 Component.translatable(SHORT_TITLE_KEY), MODULE_COLOR,
-                ICON_TEXTURE, CIRCUIT_TEXTURE, null, null));
+                ICON_TEXTURE, CIRCUIT_TEXTURE, IDLE_MODEL, WORKING_MODEL));
         ECOWorkstationRecipeAdapters.register(MODULE_ID, 100, SOURCE_TYPE,
                 (recipe, registries) -> adapt(recipe));
     }

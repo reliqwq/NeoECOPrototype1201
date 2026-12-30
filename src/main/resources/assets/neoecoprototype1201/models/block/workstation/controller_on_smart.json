@@ -1,0 +1,6 @@
+{
+  "parent": "neoecoprototype1201:block/workstation/controller_on",
+  "textures": {
+    "body": "neoecoae:block/working_station/controller_formed/controller_formed_smart"
+  }
+}

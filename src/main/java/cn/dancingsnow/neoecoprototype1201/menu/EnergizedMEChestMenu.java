@@ -33,6 +33,7 @@ public class EnergizedMEChestMenu extends AEBaseMenu {
         }
         EnergizedMEChestMenu menu = new EnergizedMEChestMenu(Registration.ENERGIZED_ME_CHEST_MENU.get(),
                 windowId, inv, host);
+        menu.setLocator(locator);
         menu.setReturnedFromSubScreen(buf.readBoolean());
         return menu;
     }

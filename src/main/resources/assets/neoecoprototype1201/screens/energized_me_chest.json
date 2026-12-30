@@ -52,11 +52,13 @@
     }
   },
   "widgets": {
+    "verticalToolbar": {
+      "left": 3,
+      "top": 1
+    },
     "openPriority": {
-      "left": 158,
-      "top": -5,
-      "width": 20,
-      "height": 20
+      "left": 154,
+      "top": 0
     }
   }
 }

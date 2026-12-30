@@ -87,10 +87,27 @@ public final class Prototype1201 {
         // First, because everything below reads types that must already exist: AE2's representative-item
         // table is filled here rather than at registry time (see ModBlockEntities#registerRepresentativeItems).
         ModBlockEntities.registerRepresentativeItems();
+        // AE2's upgrade table is keyed by machine item. Both assembler families are our own BlockItems,
+        // so register the same speed/energy allowances as the 1.21.1 line (L1: 5 speed + 5 energy,
+        // EC9: 6 speed + 5 energy); without this the L1 panel rejects speed cards and its interval
+        // never shortens. All four share AE2's assembler tooltip group.
+        var assemblerGroup = appeng.core.localization.GuiText.MolecularAssembler.getTranslationKey();
+        appeng.api.upgrades.Upgrades.add(
+                appeng.core.definitions.AEItems.SPEED_CARD.asItem(),
+                ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get().asItem(), 5,
+                assemblerGroup);
+        appeng.api.upgrades.Upgrades.add(
+                appeng.core.definitions.AEItems.ENERGY_CARD.asItem(),
+                ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get().asItem(), 5,
+                assemblerGroup);
         appeng.api.upgrades.Upgrades.add(
                 appeng.core.definitions.AEItems.SPEED_CARD.asItem(),
                 ModRegistration.EC9_PROCESSOR_ASSEMBLER_BLOCK.get().asItem(), 6,
-                appeng.core.localization.GuiText.MolecularAssembler.getTranslationKey());
+                assemblerGroup);
+        appeng.api.upgrades.Upgrades.add(
+                appeng.core.definitions.AEItems.ENERGY_CARD.asItem(),
+                ModRegistration.EC9_PROCESSOR_ASSEMBLER_BLOCK.get().asItem(), 5,
+                assemblerGroup);
         // AE2's upgrade table is keyed by the machine *item*, and both of our interfaces are our own
         // BlockItem instances rather than AE2's, so nothing upstream registers an allowance for them and
         // each would open an empty upgrade panel. Two cards, one each, in AE2's own interface group - the
@@ -176,6 +193,7 @@ public final class Prototype1201 {
             var host = locator.locate(player,
                     cn.dancingsnow.neoecoprototype1201.blockentity.storage.EnergizedMEChestBlockEntity.class);
             if (host == null) {
+                appeng.core.AELog.warn("Energized ME chest menu opener could not locate host for %s", locator);
                 return false;
             }
             net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer,

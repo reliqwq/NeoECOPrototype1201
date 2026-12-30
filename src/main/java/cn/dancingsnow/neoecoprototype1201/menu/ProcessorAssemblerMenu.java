@@ -2,6 +2,7 @@ package cn.dancingsnow.neoecoprototype1201.menu;
 
 import appeng.api.inventories.InternalInventory;
 import appeng.menu.SlotSemantics;
+import appeng.menu.guisync.GuiSync;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.interfaces.IProgressProvider;
 import appeng.menu.locator.MenuLocators;
@@ -30,6 +31,8 @@ public class ProcessorAssemblerMenu extends UpgradeableMenu<SimplifyStonecutting
     private static final int OUTPUT_SLOT = 0;
 
     private final SimplifyStonecuttingAssemblerBlockEntity assembler;
+    /** Slot 2 is free in UpgradeableMenu (which uses 0, 1, 5, 6); the client progress bar reads this. */
+    @GuiSync(2)
     private int craftProgress;
 
     public ProcessorAssemblerMenu(int id, Inventory inv, SimplifyStonecuttingAssemblerBlockEntity host) {

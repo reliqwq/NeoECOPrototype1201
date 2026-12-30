@@ -121,9 +121,12 @@ for loc in ("zh_cn", "en_us"):
 
 
 def check_id(where, raw):
+    # Guide-only block with no BlockItem: the guide scene uses <Block id=...>, but it has no item for
+    # Guideme's ItemIndex, so it must stay out of lang and item_ids (and therefore out of OURS).
+    guide_only = {NS + ":workstation_preview"}
     if not re.match(r"^[a-z0-9_.-]+:[a-z0-9_./-]+$", raw):
         problems.append(f"{where}: not an id: {raw!r}")
-    elif raw.startswith(NS + ":") and raw not in OURS | COLD_BLOCKS | FLUID_IDS and raw not in PROVEN:
+    elif raw.startswith(NS + ":") and raw not in OURS | COLD_BLOCKS | FLUID_IDS | guide_only and raw not in PROVEN:
         problems.append(f"{where}: {raw} is not registered on this line")
 
 
@@ -308,6 +311,14 @@ def check_pages():
     if len(claims) == 2 and set(claims[""]) != set(claims["_zh_cn"]):
         problems.append("guide: the two languages claim different item sets: "
                         + str(sorted(set(claims[""]) ^ set(claims["_zh_cn"]))[:6]))
+    # The workstation upgrade card's 3D preview is built from inline <Block> tags (no BlockItem, no .nbt
+    # scene), so sync_guide.py must allow our guide-only block id there in both languages.
+    for sub, texts in langs.items():
+        page = texts and open(os.path.join(GUIDE_DIR, sub, NS + "_intro",
+                                           "processor_assembler.md"), encoding="utf-8").read()
+        if page and page.count('<Block id="' + NS + ':workstation_preview"') < 12:
+            problems.append(f"guide/{sub or 'en'}/processor_assembler.md: workstation preview "
+                            "scene lost its inline <Block> tags")
     scenes_dir = os.path.join(GUIDE_DIR, "scenes")
     scene_ids = 0
     if os.path.isdir(scenes_dir):
@@ -1120,6 +1131,10 @@ def check_models():
             where = "models/" + os.path.relpath(path, MODEL_DIR).replace(os.sep, "/")
             data = json.load(open(path, encoding="utf-8"))
             for key, value in data.get("textures", {}).items():
+                # Generated at atlas stitch by neoecoae:workstation_palette from our colormap entry,
+                # not shipped as a png; check_three_families verifies the palette and colormap png.
+                if value.startswith(NS + ":block/working_station/controller_formed/colored/"):
+                    continue
                 if value.startswith(NS + ":") and not os.path.isfile(
                         os.path.join(TEXTURE_DIR, value.split(":", 1)[1] + ".png")):
                     problems.append(f"{where}: texture key {key} points at no png: {value}")
@@ -2050,6 +2065,82 @@ def check_optional_integration_isolation():
     print(f"optional integrations: {scanned} Java files scanned outside the two gated entry classes")
 
 
+def check_assembler_progress_and_speed():
+    """The 1.21.1 processor assembler's progress bar is driven by @GuiSync(2) on craftProgress,
+    and its speed-card curve needs both an AE2 upgrade allowance per machine item and a
+    stream-synced animation renderer. A plain menu field never reaches the client, and without
+    Upgrades.add the L1 machine silently rejects speed cards."""
+    menu = os.path.join(JAVA_DIR, "menu", "ProcessorAssemblerMenu.java")
+    text = open(menu, encoding="utf-8").read() if os.path.isfile(menu) else ""
+    if "@GuiSync(2)" not in text or "craftProgress =" not in text:
+        problems.append("ProcessorAssemblerMenu: craftProgress must be @GuiSync(2) for the client progress bar")
+
+    proto = open(os.path.join(JAVA_DIR, "Prototype1201.java"), encoding="utf-8").read()
+    for item, card, count in (
+            ("SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK", "SPEED_CARD", "5"),
+            ("SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK", "ENERGY_CARD", "5"),
+            ("EC9_PROCESSOR_ASSEMBLER_BLOCK", "SPEED_CARD", "6"),
+            ("EC9_PROCESSOR_ASSEMBLER_BLOCK", "ENERGY_CARD", "5")):
+        if not re.search(r"Upgrades\.add\(\s*appeng\.core\.definitions\.AEItems\." + card
+                         + r"\.asItem\(\),\s*ModRegistration\." + item
+                         + r"\.get\(\)\.asItem\(\),\s*" + count + r"\b", proto):
+            problems.append(f"Prototype1201: missing Upgrades.add({card}, {item}, {count})")
+
+    be = os.path.join(JAVA_DIR, "blockentity", "crafting", "SimplifyStonecuttingAssemblerBlockEntity.java")
+    text = open(be, encoding="utf-8").read() if os.path.isfile(be) else ""
+    for token in ("SPEED_RATE = {10, 13, 17, 20, 25, 50, 100}",
+                  "animationSpeed = (byte) SPEED_RATE[cards]",
+                  "protected boolean readFromStream(FriendlyByteBuf buf)",
+                  "protected void writeToStream(FriendlyByteBuf buf)",
+                  "onMainNodeStateChanged"):
+        if token not in text:
+            problems.append(f"SimplifyStonecuttingAssemblerBlockEntity: missing {token}")
+    if re.search(r"@Override\s+public CompoundTag getUpdateTag\(\)", text):
+        problems.append("SimplifyStonecuttingAssemblerBlockEntity: must not override getUpdateTag() "
+                        "(any extra key breaks AEBaseBlockEntity.load()'s #upd-only fast path and "
+                        "clears the client's grid on markForUpdate())")
+    if 'if (tag.contains("manualGrid"))' not in text:
+        problems.append("SimplifyStonecuttingAssemblerBlockEntity: loadTag must guard inventory loads")
+
+    block = os.path.join(JAVA_DIR, "block", "crafting", "SimplifyStonecuttingAssemblerBlock.java")
+    btext = open(block, encoding="utf-8").read() if os.path.isfile(block) else ""
+    if "extends MolecularAssemblerBlock" in btext:
+        problems.append("SimplifyStonecuttingAssemblerBlock: extending AE2's MolecularAssemblerBlock "
+                        "crashes markForUpdate() with ClassCastException on our standalone BE")
+    if "extends AEBaseEntityBlock<SimplifyStonecuttingAssemblerBlockEntity>" not in btext or \
+            "updateBlockStateFromBlockEntity(BlockState state," not in btext:
+        problems.append("SimplifyStonecuttingAssemblerBlock: must drive POWERED via its own BE")
+
+    tesr = os.path.join(JAVA_DIR, "client", "renderer", "blockentity", "SimplifyAssemblerTESR.java")
+    if not os.path.isfile(tesr):
+        problems.append("missing SimplifyAssemblerTESR.java")
+    client = open(os.path.join(JAVA_DIR, "Prototype1201Client.java"), encoding="utf-8").read()
+    for be_type in ("STONECUTTING_ASSEMBLER", "EC9_ASSEMBLER"):
+        if not re.search(r"registerBlockEntityRenderer\(ModBlockEntities\." + be_type
+                         + r"\.get\(\),\s*cn\.dancingsnow\.neoecoprototype1201\.client\.renderer\.blockentity\.SimplifyAssemblerTESR::new\)",
+                         client):
+            problems.append(f"Prototype1201Client: SimplifyAssemblerTESR not registered for {be_type}")
+    print("assembler progress bar, speed-card allowances and animation renderer checked")
+
+
+def check_screen_styles():
+    """AEBaseScreen.<init> calls WidgetContainer.add("verticalToolbar", ...) unconditionally,
+    which throws IllegalStateException when the style lacks that widget. AE2's own styles inherit
+    it from common/common.json; ours are self-contained and must declare it. Forge swallows the
+    exception in PlayMessages$OpenContainer, so a missing entry shows up only as a dead GUI."""
+    folder = os.path.join(ASSET_DIR, "screens")
+    count = 0
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".json"):
+            continue
+        count += 1
+        style = json.load(open(os.path.join(folder, name), encoding="utf-8"))
+        if "includes" not in style and "verticalToolbar" not in style.get("widgets", {}):
+            problems.append(f"screens/{name}: self-contained AEBaseScreen style missing "
+                            "widgets.verticalToolbar")
+    print(f"screen styles: {count} checked for AEBaseScreen's required verticalToolbar")
+
+
 def check_three_families():
     """The workstation card, the two ME chests, and the comet/dissociator ecosystem."""
     ROOT = os.path.dirname(os.path.dirname(os.path.dirname(RES)))
@@ -2074,7 +2165,8 @@ def check_three_families():
     else:
         text = open(support, encoding="utf-8").read()
         for token in ("ECOWorkstationModules.register", "ECOWorkstationRecipeAdapters.register",
-                      "RECIPE_SCALE = 64"):
+                      "RECIPE_SCALE = 64",
+                      "ICON_TEXTURE, CIRCUIT_TEXTURE, IDLE_MODEL, WORKING_MODEL"):
             if token not in text:
                 problems.append(f"ProcessorAssemblyWorkstationSupport: missing {token}")
     proto = open(os.path.join(JAVA_DIR, "Prototype1201.java"), encoding="utf-8").read()
@@ -2091,6 +2183,48 @@ def check_three_families():
                 "textures/gui/workstation/processor_assembly_circuit.png"):
         if not os.path.isfile(os.path.join(ASSETS, tex)):
             problems.append(f"workstation card texture missing: {tex}")
+
+    # 1b. Workstation visual contract: eco's palette source, our colormap, formed models and guide preview.
+    atlas = j("src/main/resources/assets/minecraft/atlases/blocks.json")
+    palette = None
+    if atlas:
+        for source in atlas.get("sources", []):
+            if source.get("type") == "neoecoae:workstation_palette":
+                palette = source.get("palettes", {})
+                break
+    if not palette:
+        problems.append("blocks.json lacks neoecoae:workstation_palette (eco's own palettes would be lost)")
+    else:
+        for key in ("normal", "advanced_ae", NS + ":l1"):
+            if key not in palette:
+                problems.append(f"blocks.json workstation palette missing {key}")
+        cmap = palette.get(NS + ":l1")
+        if cmap and cmap.startswith(NS + ":"):
+            rel = cmap.split(":", 1)[1]
+            if not os.path.isfile(os.path.join(ASSETS, "textures", rel + ".png")):
+                problems.append(f"missing workstation colormap texture {cmap}")
+    for model in ("controller_off.json", "controller_on.json", "controller_off_smart.json",
+                  "controller_on_smart.json", "preview_empty.json"):
+        p = os.path.join(ASSETS, "models", "block", "workstation", model)
+        if not os.path.isfile(p):
+            problems.append(f"missing workstation model {model}")
+            continue
+        try:
+            data = json.load(open(p, encoding="utf-8"))
+        except Exception as exc:
+            problems.append(f"unparseable workstation model {model}: {exc}")
+            continue
+        for tex in data.get("textures", {}).values():
+            if tex.startswith(NS + ":block/working_station/controller_formed/colored/"):
+                continue
+            if not tex.startswith("neoecoae:block/working_station/"):
+                problems.append(f"workstation model {model} references unexpected texture {tex}")
+    preview = j("src/main/resources/assets/neoecoprototype1201/blockstates/workstation_preview.json")
+    if preview:
+        for variant in ("body=true", "body=false"):
+            m = preview.get("variants", {}).get(variant, {}).get("model", "")
+            if not m.startswith(NS + ":block/workstation/"):
+                problems.append(f"workstation_preview {variant} points to unexpected model {m}")
 
     # 2. ME chests: both tiers, their shared BE, menu, screen and recipes.
     chest_be = open(os.path.join(JAVA_DIR, "blockentity", "storage",
@@ -2171,6 +2305,8 @@ def main():
     check_optional_upgrade_mixins()
     check_optional_integration_isolation()
     check_three_families()
+    check_assembler_progress_and_speed()
+    check_screen_styles()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))
     for name in nodes:
         check_node(name[:-5], json.load(open(os.path.join(ADV_DIR, name), encoding="utf-8")))

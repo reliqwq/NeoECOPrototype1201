@@ -59,6 +59,9 @@ public class EnergizedMEChestBlock extends AEBaseEntityBlock<EnergizedMEChestBlo
     @Override
     public InteractionResult onActivated(Level level, BlockPos pos, Player player, InteractionHand hand,
                                          ItemStack heldItem, BlockHitResult hitResult) {
+        if (appeng.util.InteractionUtil.isInAlternateUseMode(player)) {
+            return InteractionResult.PASS;
+        }
         if (!(level.getBlockEntity(pos) instanceof EnergizedMEChestBlockEntity chest)) {
             return InteractionResult.PASS;
         }

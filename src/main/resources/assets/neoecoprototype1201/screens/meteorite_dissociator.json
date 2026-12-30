@@ -58,5 +58,11 @@
         "top": 77
       }
     }
+  },
+  "widgets": {
+    "verticalToolbar": {
+      "left": 3,
+      "top": 1
+    }
   }
 }
