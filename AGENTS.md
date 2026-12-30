@@ -389,6 +389,11 @@ EC9 的常量（本线无 config）：batch cap 64、升级栏 6 格、`l1Name` 
 
 **工作站卡**（170 行）：机制 = eco 大型工作站两扇门 + 把我们的配方类型从 eco 的 catch-all（OTHER 分类）里摘出来。上有双前置：eco 20.5.3 的两扇门 API 存在性 + Forge 成分类适配。门不存在则卡片降级为"注册但不进栏"（grette 先例）或跳过。
 
+**2026-12-30 落地（工作站卡 / EC1 与盈能 ME 箱 / 陨石彗星生态）**：
+- 工作站卡 `processor_assembly_workstation_card` 已落：`registration/ProcessorAssemblyWorkstationSupport.java` 走 20.5.11 的 `ECOWorkstationModules.register` + `ECOWorkstationRecipeAdapters.register` 两扇门，用平台 `SizedIngredient` / `SizedFluidIngredient`，`RECIPE_SCALE=64`、1 AE/份、100 ticks 显示；`idleModel`/`workingModel` 传 null（20.5.11 无 `WorkstationSpriteSource`，沿用 eco 自带外观），图标与电路贴图 15×15 / 28×28 已带过来。`workstation_preview` 仍不注册（指南里工作站卡那节继续由 `sync_guide.py` 剔除，卡片 id 由首页 `item_ids` 认领）。
+- 两只 ME 箱 `ec1_me_chest` / `energized_me_chest` 已落：共用 `EnergizedMEChestBlockEntity`（`AENetworkPowerBlockEntity` + `IStorageProvider` + `ITerminalHost` + `IPriorityHost` + `ISaveProvider` + `IECOCellWorkbenchDrive`），200k / 20M AE 缓冲，1.20.1 用 `MEStorageMenu.TYPE` 开终端、`IForgeMenuType` + `MenuOpener.addOpener` 开单槽菜单；eco 20.5.11 的接口名是 `IECOConfigurableCellDrive`（不是 1.21.1 的 `IECOConfigurableCellHost`），且无细胞工作台外开钩子，配置按钮退回开本箱菜单。1.21.1 的 `energized_energy_cell_16g`/`_512g` 本线早已用 AE2 `EnergyCellBlock` 实现，无需重复。
+- 陨石/彗星生态已落：`worldgen/CryotheumMeteoriteStructure` 1.20.1 用 `Codec` 而非 `MapCodec`，矿石取本线 `ColdContent.CRYOTHEUM_ORE`（`neoecoprototype1201:cryotheum_ore`）；`event/MeteoriteColdField` 挂 Forge `TickEvent.PlayerTickEvent`（`Phase.END`），成就用 `ServerAdvancementManager.getAdvancement`；配置 `cryotheum_meteorite` 五项默认全开。解离器 `meteorite_dissociator` 因 1.21.1 的 LDLib2 面板在 Forge 1.20.1 不存在，改为 `AEBaseMenu`/`AEBaseScreen` 原生面板 + `DissociationRecipe` 手写 Gson 序列化器，`getCapability` 暴露 FE/流体/物品；配方仍取 `neoecoae:energized_fluix_crystal_block`，不是 `meteorite_core`。
+
 ### 4.6 扩容卡系统：剩余工作清单（11-21 侦察——比预想小得多）
 
 **卡片本体已在本线**：`items/SimplifyStructureExpansionCardItem.java` 997 行（1.21.1 为 1333 行），grow/upgradeTier/swapInPlace/工单票据系统/handOverTicket 全在——上一轮移植迁移驱动器时把基类完整带过来了。两个 lookup（growWorkOrder/upgradeWorkOrder）**故意答 null**，javadoc 写明"this line does not ship the card family"。⑦ 剩的全是注册面：

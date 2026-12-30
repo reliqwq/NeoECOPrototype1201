@@ -306,6 +306,12 @@ public final class Prototype1201Client {
             net.minecraft.client.gui.screens.MenuScreens.register(
                     Registration.PROCESSOR_ASSEMBLER_MENU.get(),
                     cn.dancingsnow.neoecoprototype1201.client.ProcessorAssemblerScreen::new);
+            net.minecraft.client.gui.screens.MenuScreens.register(
+                    Registration.ENERGIZED_ME_CHEST_MENU.get(),
+                    cn.dancingsnow.neoecoprototype1201.client.EnergizedMEChestScreen::new);
+            net.minecraft.client.gui.screens.MenuScreens.register(
+                    Registration.METEORITE_DISSOCIATOR_MENU.get(),
+                    cn.dancingsnow.neoecoprototype1201.client.MeteoriteDissociatorScreen::new);
             // Our own subclass of AE2's interface screen, not AE2's class: the panel draws its two groups
             // apart, and only code can put a section's second row into the lower pair of grooves.
             appeng.init.client.InitScreens.<cn.dancingsnow.neoecoprototype1201.menu.PoweredInterfacePartMenu,
@@ -331,6 +337,8 @@ public final class Prototype1201Client {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.DRIVE.get(), SimplifyDriveRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.ENERGIZED_ME_CHEST.get(),
+                cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity.EnergizedMEChestRenderer::new);
         // eco bakes fixed block-entity geometry into the chunk mesh, so the type has to be in its
         // table for the cell and cable to appear. The normal renderer is empty and registered only
         // because the 1.21.1 line does the same.

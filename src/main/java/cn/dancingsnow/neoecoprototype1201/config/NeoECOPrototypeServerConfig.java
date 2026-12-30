@@ -11,6 +11,12 @@ public final class NeoECOPrototypeServerConfig {
     public static final ForgeConfigSpec.IntValue CRYOTHEUM_ORE_FREEZE_TICKS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> CRYOTHEUM_ORE_DIMENSIONS;
     public static final ForgeConfigSpec.BooleanValue CRYOTHEUM_METEORITE_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue METEORITE_COLD_FIELD_ENABLED;
+    public static final ForgeConfigSpec.IntValue METEORITE_FREEZE_RADIUS;
+    public static final ForgeConfigSpec.IntValue METEORITE_ICE_RADIUS;
+    public static final int METEORITE_FREEZE_RADIUS_DEFAULT = 3;
+    public static final int METEORITE_ICE_RADIUS_DEFAULT = 6;
+    public static final boolean CRYOTHEUM_METEORITE_ENABLED_DEFAULT = true;
     public static final ForgeConfigSpec.BooleanValue DERIVE_PROCESSOR_RECIPES_FROM_INSCRIBER;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> DISABLED_PROCESSOR_RECIPES;
     public static final ForgeConfigSpec.IntValue PROCESSOR_ASSEMBLER_MAX_RUNS_PER_CYCLE;
@@ -44,9 +50,21 @@ public final class NeoECOPrototypeServerConfig {
         builder.pop();
         builder.push("cryotheum_meteorite");
         CRYOTHEUM_METEORITE_ENABLED = builder
-                .comment("Reserved for the later worldgen batch; currently has no effect. Default: false.",
-                        "为后续世界生成移植预留；当前无效果。默认 false。")
-                .define("enabled", false);
+                .comment("Whether the floating End comet generates. Read while chunks generate, so placed comets stay.",
+                        "末地漂浮陨石是否生成。在区块生成时决定，关闭不影响已生成的陨石。")
+                .define("enabled", CRYOTHEUM_METEORITE_ENABLED_DEFAULT);
+        METEORITE_COLD_FIELD_ENABLED = builder
+                .comment("Whether the meteorite core chills players and freezes nearby water.",
+                        "末地陨石核心是否向外散发极寒：靠近直接冻伤，附近的水结冰。")
+                .define("cold_field_enabled", true);
+        METEORITE_FREEZE_RADIUS = builder
+                .comment("Radius in blocks around a meteorite core where a player freezes outright, 0 = off.",
+                        "陨石核心周围直接冻伤的半径（格），0 = 关闭。")
+                .defineInRange("freeze_radius", METEORITE_FREEZE_RADIUS_DEFAULT, 0, 8);
+        METEORITE_ICE_RADIUS = builder
+                .comment("Radius in blocks around a meteorite core where water freezes to blue or packed ice, 0 = off.",
+                        "陨石核心周围水结冰的半径（格），0 = 关闭。")
+                .defineInRange("ice_radius", METEORITE_ICE_RADIUS_DEFAULT, 0, 12);
         builder.pop();
         builder.push("processor_assembler");
         DERIVE_PROCESSOR_RECIPES_FROM_INSCRIBER = builder

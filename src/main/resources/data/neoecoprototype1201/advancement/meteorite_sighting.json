@@ -1,0 +1,23 @@
+{
+  "parent": "neoecoprototype1201:root",
+  "display": {
+    "icon": {
+      "item": "neoecoprototype1201:meteorite_core"
+    },
+    "title": {
+      "translate": "advancement.neoecoprototype.meteorite_sighting.title"
+    },
+    "description": {
+      "translate": "advancement.neoecoprototype.meteorite_sighting.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "easter_egg": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

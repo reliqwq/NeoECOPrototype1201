@@ -1,0 +1,12 @@
+{
+	"parent": "neoecoprototype1201:block/energized_me_chest_base",
+	"textures": {
+		"2": "neoecoprototype1201:block/ec1_me_chest/front_eco_drive_on",
+		"top": "neoecoprototype1201:block/ec1_me_chest/top",
+		"bottom": "neoecoprototype1201:block/ec1_me_chest/bottom",
+		"side": "neoecoprototype1201:block/ec1_me_chest/side",
+		"back": "neoecoprototype1201:block/ec1_me_chest/back",
+		"details": "neoecoprototype1201:block/ec1_me_chest/details",
+		"particle": "neoecoprototype1201:block/ec1_me_chest/side"
+	}
+}

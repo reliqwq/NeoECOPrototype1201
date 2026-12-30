@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "E": { "item": "neoecoae:eco_drive" },
+    "F": { "item": "neoecoae:energy_cell_l4" },
+    "G": { "item": "neoecoprototype1201:superconductive_interface" },
+    "H": { "item": "neoecoprototype1201:ec1_me_chest" },
+    "M": { "item": "neoecoae:energized_superconductive_block" }
+  },
+  "pattern": [
+    "MEM",
+    "GHG",
+    "FEF"
+  ],
+  "result": {
+    "count": 1,
+    "item": "neoecoprototype1201:energized_me_chest"
+  }
+}

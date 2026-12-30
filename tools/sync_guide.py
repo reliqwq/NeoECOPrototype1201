@@ -39,9 +39,9 @@ DROP_PAGES = {'subsystem_channel_module.md'}
 # UniqueIndex warn and sends the item to whichever page loads last.
 DROP_IDS = {'neoecoae:energized_crystal'}
 DROP_SECTIONS = {
-    '': ('## ME Chests', '## L1 Assembler Integrated Workstation Upgrade Card',
+    '': ('## L1 Assembler Integrated Workstation Upgrade Card',
          '## Charged Green Crystal Lattice'),
-    '_zh_cn': ('## ME 箱子', '## L1装配室集成工作站升级卡', '## 充能绿晶晶格'),
+    '_zh_cn': ('## L1装配室集成工作站升级卡', '## 充能绿晶晶格'),
 }
 # Two prose mentions of content absent on this line; everything else comes straight from 1.21.1.
 PROSE_FIXES = {

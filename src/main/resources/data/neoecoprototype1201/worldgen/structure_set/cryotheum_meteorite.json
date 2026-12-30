@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 981234567,
+    "separation": 10,
+    "spacing": 40
+  },
+  "structures": [
+    {
+      "structure": "neoecoprototype1201:cryotheum_meteorite",
+      "weight": 1
+    }
+  ]
+}

@@ -48,6 +48,8 @@ item_ids:
   - neoecoprototype1201:grette_smooth_crystal_wall
   - neoecoprototype1201:large_grette_bud
   - neoecoprototype1201:medium_grette_bud
+  - neoecoprototype1201:meteorite_core
+  - neoecoprototype1201:meteorite_dissociator
   - neoecoprototype1201:nether_cryotheum_ore
   - neoecoprototype1201:pattern_generator
   - neoecoprototype1201:pigmee_storage_cell

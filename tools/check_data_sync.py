@@ -2050,6 +2050,98 @@ def check_optional_integration_isolation():
     print(f"optional integrations: {scanned} Java files scanned outside the two gated entry classes")
 
 
+def check_three_families():
+    """The workstation card, the two ME chests, and the comet/dissociator ecosystem."""
+    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(RES)))
+    ASSETS = ASSET_DIR
+    DATA = os.path.join(RES, "data", NS)
+
+    def j(path):
+        p = os.path.join(ROOT, path)
+        if not os.path.isfile(p):
+            problems.append(f"missing {path}")
+            return None
+        try:
+            return json.load(open(p, encoding="utf-8"))
+        except Exception as exc:
+            problems.append(f"unparseable {path}: {exc}")
+            return None
+
+    # 1. Workstation card: eco's two public doors plus our own card and its IWS recipe.
+    support = os.path.join(JAVA_DIR, "registration", "ProcessorAssemblyWorkstationSupport.java")
+    if not os.path.isfile(support):
+        problems.append("missing ProcessorAssemblyWorkstationSupport.java")
+    else:
+        text = open(support, encoding="utf-8").read()
+        for token in ("ECOWorkstationModules.register", "ECOWorkstationRecipeAdapters.register",
+                      "RECIPE_SCALE = 64"):
+            if token not in text:
+                problems.append(f"ProcessorAssemblyWorkstationSupport: missing {token}")
+    proto = open(os.path.join(JAVA_DIR, "Prototype1201.java"), encoding="utf-8").read()
+    if "ProcessorAssemblyWorkstationSupport.register()" not in proto:
+        problems.append("commonSetup never calls ProcessorAssemblyWorkstationSupport.register()")
+    card = j("src/main/resources/data/neoecoprototype1201/recipes/"
+             "large_integrated_working_station/processor_assembly_workstation_card.json")
+    if card and (card.get("type") != "neoecoae:large_integrated_working_station"
+                 or card.get("energy") != 10000
+                 or card.get("itemOutput", {}).get("item") != NS + ":processor_assembly_workstation_card"):
+        problems.append("processor_assembly_workstation_card recipe drifted from 1.21.1")
+    for tex in ("textures/item/processor_assembly_workstation_card.png",
+                "textures/gui/workstation/processor_assembly_icon.png",
+                "textures/gui/workstation/processor_assembly_circuit.png"):
+        if not os.path.isfile(os.path.join(ASSETS, tex)):
+            problems.append(f"workstation card texture missing: {tex}")
+
+    # 2. ME chests: both tiers, their shared BE, menu, screen and recipes.
+    chest_be = open(os.path.join(JAVA_DIR, "blockentity", "storage",
+                                 "EnergizedMEChestBlockEntity.java"), encoding="utf-8").read()
+    for token in ("IECOConfigurableCellDrive", "EC1_MAX_POWER = 200_000.0",
+                  "ENERGIZED_MAX_POWER = 20_000_000.0", "ECOStorageCells.getCellInventory"):
+        if token not in chest_be:
+            problems.append(f"EnergizedMEChestBlockEntity: missing {token}")
+    for name in ("ec1_me_chest", "energized_me_chest"):
+        bs = j(f"src/main/resources/assets/{NS}/blockstates/{name}.json")
+        if bs and ("facing" not in json.dumps(bs) or "cell_state" not in json.dumps(bs)):
+            problems.append(f"blockstates/{name}.json: expected facing and cell_state multipart variants")
+        recipe = j(f"src/main/resources/data/{NS}/recipes/{name}.json")
+        if recipe and recipe.get("result", {}).get("item") != NS + ":" + name:
+            problems.append(f"recipes/{name}.json: wrong shaped result")
+        if not os.path.isfile(os.path.join(DATA, "loot_tables", "blocks", name + ".json")):
+            problems.append(f"loot_tables/blocks/{name}.json missing")
+
+    # 3. Comet ecosystem: structure, cold field, core, dissociator and its recipe type.
+    config = open(os.path.join(JAVA_DIR, "config", "NeoECOPrototypeServerConfig.java"),
+                  encoding="utf-8").read()
+    for token in ("CRYOTHEUM_METEORITE_ENABLED_DEFAULT = true", "METEORITE_COLD_FIELD_ENABLED",
+                  "METEORITE_FREEZE_RADIUS_DEFAULT = 3", "METEORITE_ICE_RADIUS_DEFAULT = 6"):
+        if token not in config:
+            problems.append(f"NeoECOPrototypeServerConfig: missing {token}")
+    if "MeteoriteColdField::onPlayerTick" not in proto:
+        problems.append("MeteoriteColdField is not wired to the Forge tick bus")
+    structure = j(f"src/main/resources/data/{NS}/worldgen/structure/cryotheum_meteorite.json")
+    if structure and (structure.get("type") != NS + ":cryotheum_meteorite"
+                      or structure.get("radius") != 10 or structure.get("center_y") != 140):
+        problems.append("worldgen/structure/cryotheum_meteorite.json: wrong type or geometry")
+    set_ok = j(f"src/main/resources/data/{NS}/worldgen/structure_set/cryotheum_meteorite.json")
+    if set_ok and set_ok.get("structures", [{}])[0].get("structure") != NS + ":cryotheum_meteorite":
+        problems.append("worldgen/structure_set/cryotheum_meteorite.json: wrong structure id")
+    sighting = j(f"src/main/resources/data/{NS}/advancement/meteorite_sighting.json")
+    if sighting and sighting.get("display", {}).get("icon", {}).get("item") != NS + ":meteorite_core":
+        problems.append("advancement/meteorite_sighting.json: 1.20.1 expects display.icon.item")
+    dissociation = j(f"src/main/resources/data/{NS}/recipes/dissociation/meteorite_core.json")
+    if dissociation and (dissociation.get("type") != NS + ":dissociation"
+                         or len(dissociation.get("products", {})) != 12
+                         or dissociation.get("draws") != 12):
+        problems.append("recipes/dissociation/meteorite_core.json drifted from 1.21.1")
+    for name in ("meteorite_core", "meteorite_dissociator"):
+        if not os.path.isfile(os.path.join(DATA, "loot_tables", "blocks", name + ".json")):
+            problems.append(f"loot_tables/blocks/{name}.json missing")
+        if f'"{NS}:{name}"' not in open(os.path.join(ROOT, "src/main/resources/data/minecraft/tags/blocks/"
+                                                   "mineable/pickaxe.json"), encoding="utf-8").read():
+            problems.append(f"mineable/pickaxe tag missing {NS}:{name}")
+    print("three families: workstation card, 2 ME chests, comet/dissociator checked")
+
+
 def main():
     if not os.path.isdir(ADV_DIR):
         print(f"no advancements at {ADV_DIR}")
@@ -2078,6 +2170,7 @@ def main():
     check_emi_integration()
     check_optional_upgrade_mixins()
     check_optional_integration_isolation()
+    check_three_families()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))
     for name in nodes:
         check_node(name[:-5], json.load(open(os.path.join(ADV_DIR, name), encoding="utf-8")))

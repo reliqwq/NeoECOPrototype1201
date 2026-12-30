@@ -69,6 +69,10 @@
     "neoecoprototype1201:simplify_storage_vent",
     "neoecoprototype1201:cryotheum_ore",
     "neoecoprototype1201:nether_cryotheum_ore",
-    "neoecoprototype1201:end_cryotheum_ore"
+    "neoecoprototype1201:end_cryotheum_ore",
+    "neoecoprototype1201:ec1_me_chest",
+    "neoecoprototype1201:energized_me_chest",
+    "neoecoprototype1201:meteorite_core",
+    "neoecoprototype1201:meteorite_dissociator"
   ]
 }

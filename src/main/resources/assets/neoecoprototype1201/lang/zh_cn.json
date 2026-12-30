@@ -276,5 +276,19 @@
   "fluid_type.neoecoprototype1201.powder_snow": "液态细雪",
   "tag.fluid.c.powder_snow": "液态细雪",
   "emi.category.neoecoprototype1201.processor_assembler": "L1 处理器装配室",
-  "emi.category.neoecoprototype1201.ec9_processor_assembler": "L1-EC9 处理器装配室"
+  "emi.category.neoecoprototype1201.ec9_processor_assembler": "L1-EC9 处理器装配室",
+  "item.neoecoprototype1201.processor_assembly_workstation_card": "L1装配室集成工作站升级卡",
+  "gui.neoecoprototype1201.workstation.module.processor_assembly": "L1装配室集成工作站升级卡",
+  "gui.neoecoprototype1201.workstation.module_short.processor_assembly": "L1 装配室",
+  "block.neoecoprototype1201.ec1_me_chest": "ECO-L1 ME箱子",
+  "block.neoecoprototype1201.energized_me_chest": "盈能 ME箱子",
+  "message.neoecoprototype1201.energized_me_chest.no_cell": "盈能 ME箱子无法读取存储元件。",
+  "gui.neoecoprototype1201.energized_me_chest.configure": "配置已安装的存储元件",
+  "block.neoecoprototype1201.meteorite_core": "陨石核心",
+  "advancement.neoecoprototype1201.root.title": "Neo ECO Prototype",
+  "advancement.neoecoprototype1201.root.description": "闪亮开局——获得一个绿晶晶格。品质优秀，造价低廉",
+  "advancement.neoecoprototype1201.meteorite_sighting.title": "寒星掠影",
+  "advancement.neoecoprototype1201.meteorite_sighting.description": "连时间也被冻结",
+  "block.neoecoprototype1201.meteorite_dissociator": "陨石核心解离器",
+  "gui.neoecoprototype1201.dissociator_catalyst": "催化剂：常驻加成件，不会被消耗"
 }

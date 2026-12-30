@@ -63,6 +63,19 @@ public final class Registration {
             cn.dancingsnow.neoecoprototype1201.recipe.NbtCopyShapelessRecipe>>
             NBT_COPY_SHAPELESS_SERIALIZER = RECIPE_SERIALIZERS.register("nbt_copy_shapeless",
                     cn.dancingsnow.neoecoprototype1201.recipe.NbtCopyShapelessRecipe.Serializer::new);
+    public static final RegistryObject<net.minecraft.world.item.crafting.RecipeType<
+            cn.dancingsnow.neoecoprototype1201.recipe.DissociationRecipe>> DISSOCIATION_TYPE =
+            RECIPE_TYPES.register("dissociation",
+                    () -> new net.minecraft.world.item.crafting.RecipeType<>() {
+                        @Override
+                        public String toString() {
+                            return Prototype1201.MOD_ID + ":dissociation";
+                        }
+                    });
+    public static final RegistryObject<net.minecraft.world.item.crafting.RecipeSerializer<
+            cn.dancingsnow.neoecoprototype1201.recipe.DissociationRecipe>> DISSOCIATION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("dissociation",
+                    cn.dancingsnow.neoecoprototype1201.recipe.DissociationRecipe.Serializer::new);
 
     /**
      * The assembler's menu type. AE2's {@code MenuTypeBuilder} can only name entries {@code ae2:} on this
@@ -90,6 +103,16 @@ public final class Registration {
             cn.dancingsnow.neoecoprototype1201.menu.PoweredInterfacePartMenu>> POWERED_INTERFACE_PART_MENU =
             MENUS.register("powered_interface_part", () -> net.minecraftforge.common.extensions.IForgeMenuType
                     .create(cn.dancingsnow.neoecoprototype1201.menu.PoweredInterfacePartMenu::fromNetwork));
+    /** Single-cell menu of the EC1 and energized ME chests. */
+    public static final RegistryObject<net.minecraft.world.inventory.MenuType<
+            cn.dancingsnow.neoecoprototype1201.menu.EnergizedMEChestMenu>> ENERGIZED_ME_CHEST_MENU =
+            MENUS.register("energized_me_chest", () -> net.minecraftforge.common.extensions.IForgeMenuType
+                    .create(cn.dancingsnow.neoecoprototype1201.menu.EnergizedMEChestMenu::fromNetwork));
+    /** Native 1.20.1 menu of the meteorite core dissociator. */
+    public static final RegistryObject<net.minecraft.world.inventory.MenuType<
+            cn.dancingsnow.neoecoprototype1201.menu.MeteoriteDissociatorMenu>> METEORITE_DISSOCIATOR_MENU =
+            MENUS.register("meteorite_dissociator", () -> net.minecraftforge.common.extensions.IForgeMenuType
+                    .create(cn.dancingsnow.neoecoprototype1201.menu.MeteoriteDissociatorMenu::fromNetwork));
 
     /**
      * Same ladder as the 1.21.1 L1 cells. Public because the chemical family builds the same five steps
@@ -279,7 +302,7 @@ public final class Registration {
      * the disk that jumps straight to L9); the empty shell is left colourless so it cannot be read as a
      * usable drive.</p>
      */
-    private static final int NAME_THEME_TIER_L1 = 0xFF61D389;
+    public static final int NAME_THEME_TIER_L1 = 0xFF61D389;
     private static final int NAME_THEME_TIER_L4 = 0xFF80AEFF;
     private static final int NAME_THEME_TIER_L6 = 0xFFE57E39;
     private static final int NAME_THEME_TIER_L9 = 0xFFB379E0;
@@ -392,6 +415,11 @@ public final class Registration {
                     () -> ModRegistration.SUPERCONDUCTIVE_INTERFACE_BLOCK.get(),
                     () -> ModBlockEntities.SUPERCONDUCTIVE_INTERFACE.get(),
                     () -> CABLE_SUPERCONDUCTIVE_INTERFACE_PART.get()));
+    /** eco's large integrated working station card that grants this addon's processor-assembly recipes. */
+    public static final RegistryObject<Item> PROCESSOR_ASSEMBLY_WORKSTATION_CARD =
+            ITEMS.register("processor_assembly_workstation_card",
+                    () -> new Item(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<SimplifyMigrationDriveItem> MIGRATION_DRIVE_CREATIVE =
             ITEMS.register("migration_drive_creative",
                     () -> new SimplifyMigrationDriveItem(new Item.Properties().stacksTo(16),
@@ -424,6 +452,7 @@ public final class Registration {
                         OMNI_TAB_ITEMS.forEach(item -> output.accept(item.get()));
                         SOURCE_TAB_ITEMS.forEach(item -> output.accept(item.get()));
                         output.accept(SIMPLIFY_STRUCTURE_EXPANSION_CARD.get());
+                        output.accept(PROCESSOR_ASSEMBLY_WORKSTATION_CARD.get());
                         output.accept(BACKUP_DRIVE.get());
                         output.accept(PIGMEE_STORAGE_MATRIX_HOUSING.get());
                         output.accept(PIGMEE_STORAGE_CELL.get());

@@ -1,0 +1,770 @@
+package cn.dancingsnow.neoecoprototype1201.blockentity.dissociation;
+
+import appeng.api.config.Actionable;
+import appeng.api.config.PowerMultiplier;
+import appeng.api.config.PowerUnits;
+import appeng.api.inventories.InternalInventory;
+import appeng.blockentity.grid.AENetworkBlockEntity;
+import appeng.util.inv.AppEngInternalInventory;
+import appeng.util.inv.InternalInventoryHost;
+import cn.dancingsnow.neoecoprototype1201.Registration;
+import cn.dancingsnow.neoecoprototype1201.recipe.DissociationRecipe;
+import cn.dancingsnow.neoecoprototype1201.registration.ModRegistration;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.EnergyStorage;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.items.IItemHandler;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The meteorite core dissociator: one core and two baths of fluid in, twelve weighted products out.
+ *
+ * <p>Everything about a run - what goes in, what can come out, how much fluid and power it costs and how
+ * long it takes - is read from the {@link DissociationRecipe} that matches the input. Power is denominated
+ * in AE because that is what the tables are written in: the FE buffer is filled from outside and spent
+ * first, and the grid only pays the remainder, so the machine also runs with FE and no ME network.
+ *
+ * <p>Port notes for 1.20.1: no {@code RecipeHolder} or {@code HolderLookup.Provider}, plain
+ * {@link FriendlyByteBuf} instead of {@code RegistryFriendlyByteBuf}, and capabilities exposed through
+ * {@code getCapability} instead of the 1.21.1 block's API.</p>
+ */
+public class MeteoriteDissociatorBlockEntity extends AENetworkBlockEntity implements InternalInventoryHost {
+    /** What automation may do through one block face. */
+    public enum FaceMode {
+        NONE,
+        INPUT,
+        OUTPUT,
+        BOTH;
+
+        public boolean acceptsInput() {
+            return this == INPUT || this == BOTH;
+        }
+
+        public boolean acceptsOutput() {
+            return this == OUTPUT || this == BOTH;
+        }
+
+        public FaceMode next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+
+        public FaceMode previous() {
+            return values()[(ordinal() + values().length - 1) % values().length];
+        }
+    }
+
+    public static final int OUTPUT_SLOTS = DissociationRecipe.MAX_PRODUCTS;
+    public static final int TANK_CAPACITY = 50_000;
+    public static final int FE_CAPACITY = 400_000;
+    public static final int FE_MAX_RECEIVE = 8_000;
+
+    private static final double ENERGY_EPSILON = 0.001D;
+
+    private static final String INPUT_TAG = "dissociator_input";
+    private static final String CATALYST_TAG = "dissociator_catalyst";
+    private static final String OUTPUT_TAG = "dissociator_outputs";
+    private static final String COOLANT_TAG = "dissociator_coolant";
+    private static final String SOLUTION_TAG = "dissociator_solution";
+    private static final String ENERGY_TAG = "dissociator_fe";
+    private static final String PROGRESS_TAG = "dissociator_progress";
+    private static final String TOTAL_TAG = "dissociator_total_progress";
+    private static final String RECIPE_TAG = "dissociator_table";
+    private static final String FACE_MODES_TAG = "dissociator_face_modes";
+
+    private final AppEngInternalInventory input = new AppEngInternalInventory(this, 1);
+    private final AppEngInternalInventory catalyst = new AppEngInternalInventory(this, 1);
+    private final AppEngInternalInventory outputs = new AppEngInternalInventory(this, OUTPUT_SLOTS);
+    private final IItemHandler[] itemInterfaces = new IItemHandler[Direction.values().length];
+    private final IFluidHandler[] fluidInterfaces = new IFluidHandler[Direction.values().length];
+    private final IItemHandler unsidedItemInterface;
+    private final IFluidHandler unsidedFluidInterface;
+    private final FaceMode[] faceModes = new FaceMode[Direction.values().length];
+
+    private final FluidTank coolantTank = new FluidTank(TANK_CAPACITY, this::isCoolant);
+    private final FluidTank solutionTank = new FluidTank(TANK_CAPACITY, this::isSolution);
+    private final ReceiveOnlyBuffer energy = new ReceiveOnlyBuffer(FE_CAPACITY, FE_MAX_RECEIVE);
+
+    private int progress;
+    private int totalProgress = 1;
+    private FluidStack lastCoolantSent = FluidStack.EMPTY;
+    private FluidStack lastSolutionSent = FluidStack.EMPTY;
+    @Nullable
+    private ResourceLocation runningRecipe;
+
+    private final LazyOptional<IItemHandler> itemCap = LazyOptional.of(this::getUnsidedItemInterface);
+    private final LazyOptional<IFluidHandler> fluidCap = LazyOptional.of(this::getUnsidedFluidInterface);
+    private final LazyOptional<EnergyStorage> energyCap = LazyOptional.of(() -> energy);
+
+    public MeteoriteDissociatorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
+        super(type, pos, blockState);
+        for (int slot = 0; slot < OUTPUT_SLOTS; slot++) {
+            outputs.setMaxStackSize(slot, DissociationRecipe.MAX_PRODUCTS * 64);
+        }
+        for (Direction direction : Direction.values()) {
+            faceModes[direction.ordinal()] = FaceMode.INPUT;
+            itemInterfaces[direction.ordinal()] = new SidedItemHandler(direction);
+            fluidInterfaces[direction.ordinal()] = new SidedFluidHandler(direction);
+        }
+        unsidedItemInterface = new SidedItemHandler(null);
+        unsidedFluidInterface = new SidedFluidHandler(null);
+    }
+
+    private static final class ReceiveOnlyBuffer extends EnergyStorage {
+        ReceiveOnlyBuffer(int capacity, int maxReceive) {
+            super(capacity, maxReceive, 0);
+        }
+
+        int pay(int wanted, boolean simulate) {
+            int extracted = Math.max(0, Math.min(wanted, getEnergyStored()));
+            if (!simulate) {
+                this.energy -= extracted;
+            }
+            return extracted;
+        }
+    }
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            IItemHandler handler = getItemInterface(side);
+            return handler == null ? LazyOptional.empty() : LazyOptional.of(() -> handler).cast();
+        }
+        if (cap == ForgeCapabilities.FLUID_HANDLER) {
+            IFluidHandler handler = getFluidInterface(side);
+            return handler == null ? LazyOptional.empty() : LazyOptional.of(() -> handler).cast();
+        }
+        if (cap == ForgeCapabilities.ENERGY) {
+            return acceptsInput(side) ? energyCap.cast() : LazyOptional.empty();
+        }
+        return super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        itemCap.invalidate();
+        fluidCap.invalidate();
+        energyCap.invalidate();
+    }
+
+    // ==================== the run ====================
+
+    /** Server ticker, wired through {@code AEBaseEntityBlock.setBlockEntity}. */
+    public static void serverTick(Level level, BlockPos pos, BlockState state,
+                                  MeteoriteDissociatorBlockEntity blockEntity) {
+        blockEntity.tickServer(level);
+    }
+
+    private void tickServer(Level level) {
+        syncTanksIfNeeded();
+        if (progress > 0) {
+            progress++;
+            if (progress >= totalProgress) {
+                progress = 0;
+                finishRun(level);
+                runningRecipe = null;
+            }
+            setChanged();
+            return;
+        }
+        DissociationRecipe recipe = currentRecipe(level);
+        if (recipe == null) {
+            runningRecipe = null;
+            return;
+        }
+        CatalystBonus bonus = catalystBonus();
+        double cost = recipe.powerPerRun() * bonus.powerPercent() / 100.0D;
+        if (!hasFluids(recipe) || !hasEnergy(cost, false)) {
+            return;
+        }
+        if (!hasEnergy(cost, true)) {
+            return;
+        }
+        drain(recipe);
+        int limit = recipe.maxPerProduct();
+        for (int slot = 0; slot < OUTPUT_SLOTS; slot++) {
+            outputs.setMaxStackSize(slot, limit);
+        }
+        input.extractItem(0, 1, false);
+        runningRecipe = recipe.getId();
+        totalProgress = Math.max(1, recipe.ticksPerRun() * bonus.ticksPercent() / 100);
+        progress = 1;
+        setChanged();
+    }
+
+    @Nullable
+    private DissociationRecipe currentRecipe(Level level) {
+        ItemStack stack = input.getStackInSlot(0);
+        if (stack.isEmpty()) {
+            return null;
+        }
+        for (DissociationRecipe recipe : level.getRecipeManager()
+                .getAllRecipesFor(Registration.DISSOCIATION_TYPE.get())) {
+            if (recipe.matches(new OneItemContainer(stack), level)) {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
+    private record OneItemContainer(ItemStack stack) implements Container {
+        @Override
+        public int getContainerSize() {
+            return 1;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return stack.isEmpty();
+        }
+
+        @Override
+        public ItemStack getItem(int index) {
+            return index == 0 ? stack : ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack removeItem(int index, int count) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int index) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public void setItem(int index, ItemStack item) {
+        }
+
+        @Override
+        public void setChanged() {
+        }
+
+        @Override
+        public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+            return true;
+        }
+
+        @Override
+        public void clearContent() {
+        }
+    }
+
+    private void finishRun(Level level) {
+        DissociationRecipe recipe = runningTable(level);
+        if (recipe == null) {
+            return;
+        }
+        for (Map.Entry<net.minecraft.world.item.Item, Integer> entry : recipe.roll(level.getRandom()).entrySet()) {
+            insertOrSpill(level, entry.getKey(), entry.getValue());
+        }
+    }
+
+    @Nullable
+    private DissociationRecipe runningTable(Level level) {
+        if (runningRecipe == null) {
+            return null;
+        }
+        return level.getRecipeManager().byKey(runningRecipe)
+                .filter(DissociationRecipe.class::isInstance)
+                .map(DissociationRecipe.class::cast)
+                .orElse(null);
+    }
+
+    /** Products go wherever they fit; whatever does not fit falls out above the machine. */
+    private void insertOrSpill(Level level, net.minecraft.world.item.Item item, int count) {
+        ItemStack left = outputs.addItems(new ItemStack(item, count), false);
+        if (!left.isEmpty()) {
+            Block.popResource(level, worldPosition.above(), left);
+        }
+    }
+
+    // ==================== what a run needs ====================
+
+    private boolean hasFluids(DissociationRecipe recipe) {
+        return holds(recipe.coolant(), coolantTank.getFluid()) && holds(recipe.solution(), solutionTank.getFluid());
+    }
+
+    private static boolean holds(FluidStack wanted, FluidStack held) {
+        return !wanted.isEmpty() && held.getFluid() == wanted.getFluid() && held.getAmount() >= wanted.getAmount();
+    }
+
+    private void drain(DissociationRecipe recipe) {
+        coolantTank.drain(recipe.coolant(), IFluidHandler.FluidAction.EXECUTE);
+        solutionTank.drain(recipe.solution(), IFluidHandler.FluidAction.EXECUTE);
+    }
+
+    private boolean hasEnergy(double aeCost, boolean apply) {
+        Actionable mode = apply ? Actionable.MODULATE : Actionable.SIMULATE;
+        long wantedFe = (long) Math.ceil(PowerUnits.AE.convertTo(PowerUnits.FE, aeCost));
+        long fromFe = energy.pay((int) Math.min(wantedFe, Integer.MAX_VALUE), !apply);
+        double paid = PowerUnits.FE.convertTo(PowerUnits.AE, fromFe);
+        double rest = aeCost - paid;
+        if (rest <= ENERGY_EPSILON) {
+            return true;
+        }
+        double[] fromGrid = {0.0D};
+        getMainNode().ifPresent(grid -> fromGrid[0] = grid.getEnergyService()
+                .extractAEPower(rest, mode, PowerMultiplier.ONE));
+        return paid + fromGrid[0] >= aeCost - ENERGY_EPSILON;
+    }
+
+    // ==================== catalyst ====================
+
+    private record CatalystBonus(int ticksPercent, int powerPercent) {
+    }
+
+    private static final CatalystBonus GRETTE_BONUS = new CatalystBonus(75, 125);
+
+    private CatalystBonus catalystBonus() {
+        ItemStack stack = catalyst.getStackInSlot(0);
+        if (!stack.isEmpty() && stack.is(Registration.GRETTE_CRYSTAL.get())) {
+            return GRETTE_BONUS;
+        }
+        return new CatalystBonus(100, 100);
+    }
+
+    // ==================== face configuration ====================
+
+    public FaceMode getFaceMode(Direction direction) {
+        return faceModes[direction.ordinal()];
+    }
+
+    public void setFaceMode(Direction direction, FaceMode mode) {
+        int index = direction.ordinal();
+        if (faceModes[index] == mode) {
+            return;
+        }
+        faceModes[index] = mode;
+        setChanged();
+        markForUpdate();
+    }
+
+    public void cycleFaceMode(Direction direction) {
+        setFaceMode(direction, getFaceMode(direction).next());
+    }
+
+    public void resetFaceModes() {
+        boolean changed = false;
+        for (int index = 0; index < faceModes.length; index++) {
+            if (faceModes[index] != FaceMode.NONE) {
+                faceModes[index] = FaceMode.NONE;
+                changed = true;
+            }
+        }
+        if (changed) {
+            setChanged();
+            markForUpdate();
+        }
+    }
+
+    private static FaceMode faceMode(int ordinal) {
+        FaceMode[] values = FaceMode.values();
+        return ordinal >= 0 && ordinal < values.length ? values[ordinal] : FaceMode.INPUT;
+    }
+
+    private boolean anyFaceAcceptsInput() {
+        for (FaceMode mode : faceModes) {
+            if (mode.acceptsInput()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean anyFaceAcceptsOutput() {
+        for (FaceMode mode : faceModes) {
+            if (mode.acceptsOutput()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean anyFaceIsOpen() {
+        for (FaceMode mode : faceModes) {
+            if (mode != FaceMode.NONE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean acceptsInput(@Nullable Direction side) {
+        return side == null ? anyFaceAcceptsInput() : getFaceMode(side).acceptsInput();
+    }
+
+    private boolean acceptsOutput(@Nullable Direction side) {
+        return side == null ? anyFaceAcceptsOutput() : getFaceMode(side).acceptsOutput();
+    }
+
+    // ==================== tanks ====================
+
+    public FluidTank getCoolantTank() {
+        return coolantTank;
+    }
+
+    public FluidTank getSolutionTank() {
+        return solutionTank;
+    }
+
+    public EnergyStorage getEnergyStorage() {
+        return energy;
+    }
+
+    private final IFluidHandler fluidInterface = new IFluidHandler() {
+        @Override
+        public int getTanks() {
+            return 2;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return tank == 0 ? coolantTank.getFluid() : solutionTank.getFluid();
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return TANK_CAPACITY;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return tank == 0 ? isCoolant(stack) : isSolution(stack);
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            int filled = coolantTank.fill(resource, action);
+            return filled > 0 ? filled : solutionTank.fill(resource, action);
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            return FluidStack.EMPTY;
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            return FluidStack.EMPTY;
+        }
+    };
+
+    public IFluidHandler getUnsidedFluidInterface() {
+        return fluidInterface;
+    }
+
+    @Nullable
+    public IFluidHandler getFluidInterface(@Nullable Direction side) {
+        if (side == null) {
+            return anyFaceIsOpen() ? unsidedFluidInterface : null;
+        }
+        return getFaceMode(side) == FaceMode.NONE ? null : fluidInterfaces[side.ordinal()];
+    }
+
+    private final class SidedFluidHandler implements IFluidHandler {
+        @Nullable
+        private final Direction side;
+
+        private SidedFluidHandler(Direction side) {
+            this.side = side;
+        }
+
+        @Override
+        public int getTanks() {
+            return fluidInterface.getTanks();
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return fluidInterface.getFluidInTank(tank);
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return fluidInterface.getTankCapacity(tank);
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack stack) {
+            return acceptsInput(side) && fluidInterface.isFluidValid(tank, stack);
+        }
+
+        @Override
+        public int fill(FluidStack resource, FluidAction action) {
+            return acceptsInput(side) ? fluidInterface.fill(resource, action) : 0;
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, FluidAction action) {
+            return acceptsOutput(side) ? fluidInterface.drain(resource, action) : FluidStack.EMPTY;
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, FluidAction action) {
+            return acceptsOutput(side) ? fluidInterface.drain(maxDrain, action) : FluidStack.EMPTY;
+        }
+    }
+
+    private boolean isCoolant(FluidStack stack) {
+        return anyTableNames(stack, true);
+    }
+
+    private boolean isSolution(FluidStack stack) {
+        return anyTableNames(stack, false);
+    }
+
+    private boolean anyTableNames(FluidStack stack, boolean coolant) {
+        if (level == null || stack.isEmpty()) {
+            return false;
+        }
+        Fluid fluid = stack.getFluid();
+        for (DissociationRecipe recipe : level.getRecipeManager()
+                .getAllRecipesFor(Registration.DISSOCIATION_TYPE.get())) {
+            if (recipe.coolant().getFluid() == fluid && coolant) {
+                return true;
+            }
+            if (recipe.solution().getFluid() == fluid && !coolant) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ==================== inventories ====================
+
+    public InternalInventory getInputInventory() {
+        return input;
+    }
+
+    public InternalInventory getCatalystInventory() {
+        return catalyst;
+    }
+
+    public InternalInventory getOutputInventory() {
+        return outputs;
+    }
+
+    public IItemHandler getUnsidedItemInterface() {
+        return unsidedItemInterface;
+    }
+
+    @Nullable
+    public IItemHandler getItemInterface(@Nullable Direction side) {
+        if (side == null) {
+            return anyFaceIsOpen() ? unsidedItemInterface : null;
+        }
+        return getFaceMode(side) == FaceMode.NONE ? null : itemInterfaces[side.ordinal()];
+    }
+
+    private final class SidedItemHandler implements IItemHandler {
+        private static final int INPUT_SLOTS = 2;
+        @Nullable
+        private final Direction side;
+
+        private SidedItemHandler(Direction side) {
+            this.side = side;
+        }
+
+        private InternalInventory inventory(int slot) {
+            return slot == 0 ? input : slot == 1 ? catalyst : outputs;
+        }
+
+        private int localSlot(int slot) {
+            return slot < INPUT_SLOTS ? 0 : slot - INPUT_SLOTS;
+        }
+
+        @Override
+        public int getSlots() {
+            return INPUT_SLOTS + OUTPUT_SLOTS;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return slot >= 0 && slot < getSlots()
+                    ? inventory(slot).getStackInSlot(localSlot(slot)) : ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (!acceptsInput(side) || slot < 0 || slot >= INPUT_SLOTS || stack.isEmpty()) {
+                return stack;
+            }
+            return inventory(slot).insertItem(localSlot(slot), stack, simulate);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (!acceptsOutput(side) || slot < INPUT_SLOTS || slot >= getSlots()) {
+                return ItemStack.EMPTY;
+            }
+            return outputs.toItemHandler().extractItem(localSlot(slot), amount, simulate);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return slot >= 0 && slot < getSlots() ? inventory(slot).getSlotLimit(localSlot(slot)) : 0;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return acceptsInput(side) && slot >= 0 && slot < INPUT_SLOTS
+                    && inventory(slot).isItemValid(localSlot(slot), stack);
+        }
+    }
+
+    @Override
+    public void onChangeInventory(InternalInventory inv, int slot) {
+        setChanged();
+    }
+
+    @Override
+    public void addAdditionalDrops(Level level, BlockPos pos, List<ItemStack> drops) {
+        super.addAdditionalDrops(level, pos, drops);
+        for (AppEngInternalInventory inv : new AppEngInternalInventory[]{input, catalyst, outputs}) {
+            for (int slot = 0; slot < inv.size(); slot++) {
+                ItemStack stack = inv.getStackInSlot(slot);
+                if (!stack.isEmpty()) {
+                    drops.add(stack.copy());
+                }
+            }
+        }
+    }
+
+    @Override
+    public boolean isClientSide() {
+        return level != null && level.isClientSide();
+    }
+
+    // ==================== persistence ====================
+
+    @Override
+    public void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        input.writeToNBT(tag, INPUT_TAG);
+        catalyst.writeToNBT(tag, CATALYST_TAG);
+        outputs.writeToNBT(tag, OUTPUT_TAG);
+        tag.put(COOLANT_TAG, coolantTank.writeToNBT(new CompoundTag()));
+        tag.put(SOLUTION_TAG, solutionTank.writeToNBT(new CompoundTag()));
+        tag.put(ENERGY_TAG, energy.serializeNBT());
+        tag.putInt(PROGRESS_TAG, progress);
+        tag.putInt(TOTAL_TAG, totalProgress);
+        byte[] modes = new byte[faceModes.length];
+        for (int index = 0; index < faceModes.length; index++) {
+            modes[index] = (byte) faceModes[index].ordinal();
+        }
+        tag.putByteArray(FACE_MODES_TAG, modes);
+        if (runningRecipe != null) {
+            tag.putString(RECIPE_TAG, runningRecipe.toString());
+        }
+    }
+
+    @Override
+    public void loadTag(CompoundTag tag) {
+        super.loadTag(tag);
+        input.readFromNBT(tag, INPUT_TAG);
+        catalyst.readFromNBT(tag, CATALYST_TAG);
+        outputs.readFromNBT(tag, OUTPUT_TAG);
+        coolantTank.readFromNBT(tag.getCompound(COOLANT_TAG));
+        solutionTank.readFromNBT(tag.getCompound(SOLUTION_TAG));
+        if (tag.contains(ENERGY_TAG)) {
+            energy.deserializeNBT(tag.get(ENERGY_TAG));
+        }
+        progress = tag.getInt(PROGRESS_TAG);
+        totalProgress = Math.max(1, tag.getInt(TOTAL_TAG));
+        byte[] modes = tag.getByteArray(FACE_MODES_TAG);
+        for (int index = 0; index < faceModes.length; index++) {
+            faceModes[index] = index < modes.length ? faceMode(modes[index]) : FaceMode.INPUT;
+        }
+        runningRecipe = tag.contains(RECIPE_TAG)
+                ? ResourceLocation.tryParse(tag.getString(RECIPE_TAG)) : null;
+    }
+
+    private void syncTanksIfNeeded() {
+        FluidStack coolant = coolantTank.getFluid();
+        FluidStack solution = solutionTank.getFluid();
+        if (coolant.getAmount() != lastCoolantSent.getAmount()
+                || coolant.getFluid() != lastCoolantSent.getFluid()
+                || solution.getAmount() != lastSolutionSent.getAmount()
+                || solution.getFluid() != lastSolutionSent.getFluid()) {
+            lastCoolantSent = coolant.copy();
+            lastSolutionSent = solution.copy();
+            markForUpdate();
+        }
+    }
+
+    @Override
+    protected void writeToStream(FriendlyByteBuf data) {
+        super.writeToStream(data);
+        data.writeFluidStack(coolantTank.getFluid());
+        data.writeFluidStack(solutionTank.getFluid());
+        for (FaceMode mode : faceModes) {
+            data.writeByte((byte) mode.ordinal());
+        }
+    }
+
+    @Override
+    protected boolean readFromStream(FriendlyByteBuf data) {
+        boolean changed = super.readFromStream(data);
+        FluidStack coolant = data.readFluidStack();
+        FluidStack solution = data.readFluidStack();
+        boolean fluidsChanged = !coolant.isFluidEqual(coolantTank.getFluid())
+                || !solution.isFluidEqual(solutionTank.getFluid());
+        coolantTank.setFluid(coolant);
+        solutionTank.setFluid(solution);
+        for (int index = 0; index < faceModes.length; index++) {
+            FaceMode mode = faceMode(data.readByte());
+            if (faceModes[index] != mode) {
+                faceModes[index] = mode;
+                changed = true;
+            }
+        }
+        return changed || fluidsChanged;
+    }
+
+    // ==================== progress, read by the panel ====================
+
+    public int getProgress() {
+        return progress;
+    }
+
+    public float progressFraction() {
+        if (progress <= 0) {
+            return 0.0F;
+        }
+        return Mth.clamp((float) progress / totalProgress, 0.0F, 1.0F);
+    }
+
+    public void setProgress(int value) {
+        this.progress = value;
+    }
+
+    public int getTotalProgress() {
+        return totalProgress;
+    }
+
+    public void setTotalProgress(int value) {
+        this.totalProgress = Math.max(1, value);
+    }
+}

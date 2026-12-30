@@ -69,6 +69,8 @@ public final class Prototype1201 {
         Registration.RECIPE_TYPES.register(modBus);
         Registration.RECIPE_SERIALIZERS.register(modBus);
         Registration.MENUS.register(modBus);
+        cn.dancingsnow.neoecoprototype1201.worldgen.ModWorldgen.STRUCTURE_TYPES.register(modBus);
+        cn.dancingsnow.neoecoprototype1201.worldgen.ModWorldgen.STRUCTURE_PIECES.register(modBus);
         // AE2's part-model table is write-once and freezes during model resolution, which happens before
         // any client-setup handler runs - so this is the one phase that can still write it. See
         // Prototype1201Client#registerPartModels for the launch crash this prevents.
@@ -77,6 +79,8 @@ public final class Prototype1201 {
         }
         modBus.addListener(Prototype1201::commonSetup);
         MinecraftForge.EVENT_BUS.addListener(Prototype1201::serverStopping);
+        MinecraftForge.EVENT_BUS.addListener(
+                cn.dancingsnow.neoecoprototype1201.event.MeteoriteColdField::onPlayerTick);
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {
@@ -145,6 +149,10 @@ public final class Prototype1201 {
         // The script-made endless source: it only reacts to its own item class, and the key resolves
         // lazily, so registering it early costs nothing in packs without KubeJS.
         event.enqueueWork(cn.dancingsnow.neoecoprototype1201.items.CustomInfiniteCellHandler::register);
+        // eco 20.5.11's two public workstation doors: our L1 assembler card and its recipe adapter.
+        cn.dancingsnow.neoecoprototype1201.registration.ProcessorAssemblyWorkstationSupport.register();
+        registerEnergizedMEChestMenu();
+        registerDissociatorMenu();
         registerAssemblerMenu();
         registerProviderMenu();
         registerPoweredInterfacePartMenu();
@@ -158,6 +166,57 @@ public final class Prototype1201 {
      * type therefore joins the table by hand, writing the same two values AE2's builder writes so its
      * client-side reader finds what it expects.
      */
+    /** The single-cell menu of the EC1 and energized ME chests, opened through AE2's locator. */
+    private static void registerEnergizedMEChestMenu() {
+        var menuType = Registration.ENERGIZED_ME_CHEST_MENU.get();
+        appeng.menu.MenuOpener.addOpener(menuType, (player, locator, linked) -> {
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) {
+                return false;
+            }
+            var host = locator.locate(player,
+                    cn.dancingsnow.neoecoprototype1201.blockentity.storage.EnergizedMEChestBlockEntity.class);
+            if (host == null) {
+                return false;
+            }
+            net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer,
+                    new net.minecraft.world.SimpleMenuProvider((windowId, inventory, p) -> {
+                        var menu = new cn.dancingsnow.neoecoprototype1201.menu.EnergizedMEChestMenu(
+                                menuType, windowId, inventory, host);
+                        menu.setLocator(locator);
+                        menu.setReturnedFromSubScreen(linked);
+                        return menu;
+                    }, host.getBlockState().getBlock().getName()),
+                    buffer -> {
+                        appeng.menu.locator.MenuLocators.writeToPacket(buffer, locator);
+                        buffer.writeBoolean(linked);
+                    });
+            return true;
+        });
+    }
+
+    /** The native 1.20.1 dissociator menu, opened through AE2's locator. */
+    private static void registerDissociatorMenu() {
+        var menuType = Registration.METEORITE_DISSOCIATOR_MENU.get();
+        appeng.menu.MenuOpener.addOpener(menuType, (player, locator, linked) -> {
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) {
+                return false;
+            }
+            var host = locator.locate(player,
+                    cn.dancingsnow.neoecoprototype1201.blockentity.dissociation
+                            .MeteoriteDissociatorBlockEntity.class);
+            if (host == null) {
+                return false;
+            }
+            net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer,
+                    new net.minecraft.world.SimpleMenuProvider((windowId, inventory, p) ->
+                            new cn.dancingsnow.neoecoprototype1201.menu.MeteoriteDissociatorMenu(
+                                    menuType, windowId, inventory, host),
+                            host.getBlockState().getBlock().getName()),
+                    buffer -> appeng.menu.locator.MenuLocators.writeToPacket(buffer, locator));
+            return true;
+        });
+    }
+
     private static void registerAssemblerMenu() {
         var menuType = Registration.PROCESSOR_ASSEMBLER_MENU.get();
         appeng.menu.MenuOpener.addOpener(menuType, (player, locator, linked) -> {

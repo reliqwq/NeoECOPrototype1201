@@ -34,6 +34,7 @@ import cn.dancingsnow.neoecoprototype1201.block.crafting.SimplifyCraftingSystemB
 import cn.dancingsnow.neoecoprototype1201.block.crafting.SimplifyPatternProviderBlock;
 import cn.dancingsnow.neoecoprototype1201.block.decoration.GiantDollBlock;
 import cn.dancingsnow.neoecoprototype1201.block.decoration.NamedDollBlock;
+import cn.dancingsnow.neoecoprototype1201.block.storage.EnergizedMEChestBlock;
 import cn.dancingsnow.neoecoprototype1201.block.storage.SimplifyStorageControllerBlock;
 import cn.dancingsnow.neoecoprototype1201.block.storage.SimplifyStorageInterfaceBlock;
 import cn.dancingsnow.neoecoprototype1201.items.FumoItem;
@@ -134,6 +135,30 @@ public final class ModRegistration {
             registerBlock("simplify_energy_cell",
                     () -> new ECOEnergyCellBlock(
                             metal().noOcclusion()));
+
+    /**
+     * Single-cell ME chests. The EC1 tier accepts AE2 and eco cells up to tier 0; the energized tier
+     * additionally accepts eco cells up to tier 2 and the infinite item cell, and holds a 20M AE buffer.
+     * Both share one block entity and one menu; the block id chooses the buffer and the cell filter.
+     */
+    public static final RegistryObject<Block> EC1_ME_CHEST_BLOCK =
+            registerBlock("ec1_me_chest", EnergizedMEChestBlock::new);
+    public static final RegistryObject<Block> ENERGIZED_ME_CHEST_BLOCK =
+            registerBlock("energized_me_chest", EnergizedMEChestBlock::new);
+
+    /**
+     * The block at the heart of every floating comet. Unbreakable in practice (200s break time, 2400
+     * blast resistance, diamond-tier gate in #minecraft:needs_diamond_tool) and self-lit, because a
+     * player is meant to find it as the landmark inside the End rock rather than mine it casually.
+     */
+    public static final RegistryObject<Block> METEORITE_CORE =
+            registerBlock("meteorite_core", () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                    .strength(200.0F, 2400.0F).requiresCorrectToolForDrops()
+                    .lightLevel(state -> 6)));
+    public static final RegistryObject<Block> METEORITE_DISSOCIATOR_BLOCK =
+            registerBlock("meteorite_dissociator", () -> new cn.dancingsnow.neoecoprototype1201.block.dissociation
+                    .MeteoriteDissociatorBlock(metal().noOcclusion().requiresCorrectToolForDrops()));
 
     // ============================ standalone AE2-side devices ============================
 

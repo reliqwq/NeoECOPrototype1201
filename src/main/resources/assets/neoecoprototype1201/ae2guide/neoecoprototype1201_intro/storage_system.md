@@ -5,6 +5,8 @@ navigation:
   position: 10
   parent: neoecoprototype1201_intro/index.md
 item_ids:
+  - neoecoprototype1201:energized_me_chest
+  - neoecoprototype1201:ec1_me_chest
   - neoecoprototype1201:simplify_storage_controller
   - neoecoprototype1201:simplify_drive
   - neoecoprototype1201:l1_energy_cell
@@ -77,6 +79,20 @@ L1 drives mount L1-tier storage matrices; partition them in AE2's cell workbench
 </ItemGrid>
 
 With MEGA Cells, AppliedFlux, AE2 Omni Cells, Mekanism or Ars Énergistique installed, their small bulk, FE, universal, chemical or source matrices can be used too. Self-growing matrices (such as <ItemLink id="neoecoprototype1201:simplify_singularity_cell" />) produce their item over time instead of accepting input. Check JEI and item tooltips for recipes and capacities.
+
+## ME Chests
+
+Single-cell storage blocks with their own power buffer; the same slot accepts AE2 storage cells or eco storage matrices.
+
+<ItemGrid>
+  <ItemIcon id="neoecoprototype1201:ec1_me_chest" />
+  <ItemIcon id="neoecoprototype1201:energized_me_chest" />
+</ItemGrid>
+
+- **Energized ME Chest** (<ItemLink id="neoecoprototype1201:energized_me_chest" />): **20M AE** buffer; accepts AE2 cells as well as tier-4, tier-6 and infinite resource matrices.
+- **EC1 ME Chest** (<ItemLink id="neoecoprototype1201:ec1_me_chest" />, green): L1 version with a **200k AE** buffer; accepts only AE2 cells and tier-1 matrices.
+
+Use one ME channel and pass up to **8 channels**; all six faces accept AE or FE input, and the chest never supplies power to other network devices. Right-click the **top** for the terminal, **side or bottom** for the cell slot and priority, and click the installed cell or the cog button to open its cell workbench. Idle draw is **1 AE/t plus the installed cell's own idle drain**.
 
 ## Energy Cells
 

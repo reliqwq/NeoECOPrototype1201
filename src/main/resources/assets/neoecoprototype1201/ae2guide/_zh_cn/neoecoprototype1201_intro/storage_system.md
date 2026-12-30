@@ -5,6 +5,8 @@ navigation:
   position: 10
   parent: neoecoprototype1201_intro/index.md
 item_ids:
+  - neoecoprototype1201:energized_me_chest
+  - neoecoprototype1201:ec1_me_chest
   - neoecoprototype1201:simplify_storage_controller
   - neoecoprototype1201:simplify_drive
   - neoecoprototype1201:l1_energy_cell
@@ -79,6 +81,27 @@ L1 驱动器挂载 L1 级存储矩阵，在元件工作台里分区。更高档�
 </ItemGrid>
 
 安装 MEGA Cells、AppliedFlux、AE2 Omni Cells、Mekanism 或 Ars Énergistique 后，还可使用对应的小宗、FE、全能、化学品或魔源矩阵。自产矩阵（如 <ItemLink id="neoecoprototype1201:simplify_singularity_cell" />）随时间自动产出物品而不接受投入。具体容量和配方见 JEI 与物品提示。
+
+## ME 箱子
+
+自带电量缓存的单元件存储方块，同一个槽位可放 AE2 存储磁盘或 eco 存储矩阵。
+
+<ItemGrid>
+  <ItemIcon id="neoecoprototype1201:ec1_me_chest" />
+  <ItemIcon id="neoecoprototype1201:energized_me_chest" />
+</ItemGrid>
+
+- **EC1 ME箱子**：<br/>
+   L1 版本，内置 **200k AE** 缓存；<br/>
+   只接受 AE2 磁盘与 1 等级矩阵。
+- **盈能 ME箱子**：<br/>
+   内置 **20M AE** 缓存；<br/>
+   接受 AE2 磁盘、**4、6** 等级矩阵和 ECO 无限基础资源存储矩阵。
+
+右键**侧面或底部**可经过齿轮按钮进入元件工作台分区。
+
+> 占 **1 个 ME 频道**、可传递最多 **8 个频道**；六面均可接收 AE 或 FE 电能，但不向其他设备输出电力。<br/>
+> 待机耗电为 **1 AE/t 加元件自身耗电**。
 
 ## 能源元件
 

@@ -276,5 +276,19 @@
   "fluid_type.neoecoprototype1201.powder_snow": "Liquid Powder Snow",
   "tag.fluid.c.powder_snow": "Liquid Powder Snow",
   "emi.category.neoecoprototype1201.processor_assembler": "L1 Processor Assembler",
-  "emi.category.neoecoprototype1201.ec9_processor_assembler": "L1-EC9 Processor Assembler"
+  "emi.category.neoecoprototype1201.ec9_processor_assembler": "L1-EC9 Processor Assembler",
+  "item.neoecoprototype1201.processor_assembly_workstation_card": "L1 Assembler Integrated Workstation Upgrade Card",
+  "gui.neoecoprototype1201.workstation.module.processor_assembly": "L1 Assembler Integrated Workstation Upgrade Card",
+  "gui.neoecoprototype1201.workstation.module_short.processor_assembly": "L1 Assembly Room",
+  "block.neoecoprototype1201.ec1_me_chest": "ECO-L1 ME Chest",
+  "block.neoecoprototype1201.energized_me_chest": "Energized ME Chest",
+  "message.neoecoprototype1201.energized_me_chest.no_cell": "The Energized ME Chest cannot read a storage cell.",
+  "gui.neoecoprototype1201.energized_me_chest.configure": "Configure installed storage cell",
+  "block.neoecoprototype1201.meteorite_core": "Meteorite Core",
+  "advancement.neoecoprototype1201.root.title": "Neo ECO Prototype",
+  "advancement.neoecoprototype1201.root.description": "A shiny start - obtain a Green Crystal Matrix. Good quality, cheap.",
+  "advancement.neoecoprototype1201.meteorite_sighting.title": "A Comet in the Dark",
+  "advancement.neoecoprototype1201.meteorite_sighting.description": "Even time was frozen",
+  "block.neoecoprototype1201.meteorite_dissociator": "Meteorite Core Dissociator",
+  "gui.neoecoprototype1201.dissociator_catalyst": "Catalyst: a permanent bonus part, never consumed"
 }

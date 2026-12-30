@@ -206,6 +206,22 @@ public final class ModBlockEntities {
             () -> ModRegistration.ENERGIZED_ENERGY_CELL_16G_BLOCK.get(),
             () -> ModRegistration.ENERGIZED_ENERGY_CELL_512G_BLOCK.get());
 
+    /** One type for both ME chest tiers; the buffer and cell filter come from the block id. */
+    public static final RegistryObject<BlockEntityType<cn.dancingsnow.neoecoprototype1201.blockentity.storage.EnergizedMEChestBlockEntity>>
+            ENERGIZED_ME_CHEST = registerType("energized_me_chest",
+            cn.dancingsnow.neoecoprototype1201.blockentity.storage.EnergizedMEChestBlockEntity.class,
+            cn.dancingsnow.neoecoprototype1201.blockentity.storage.EnergizedMEChestBlockEntity::new,
+            (level, pos, state, be) -> be.serverTick(),
+            () -> ModRegistration.EC1_ME_CHEST_BLOCK.get(),
+            () -> ModRegistration.ENERGIZED_ME_CHEST_BLOCK.get());
+
+    public static final RegistryObject<BlockEntityType<cn.dancingsnow.neoecoprototype1201.blockentity.dissociation.MeteoriteDissociatorBlockEntity>>
+            METEORITE_DISSOCIATOR = registerType("meteorite_dissociator",
+            cn.dancingsnow.neoecoprototype1201.blockentity.dissociation.MeteoriteDissociatorBlockEntity.class,
+            cn.dancingsnow.neoecoprototype1201.blockentity.dissociation.MeteoriteDissociatorBlockEntity::new,
+            cn.dancingsnow.neoecoprototype1201.blockentity.dissociation.MeteoriteDissociatorBlockEntity::serverTick,
+            () -> ModRegistration.METEORITE_DISSOCIATOR_BLOCK.get());
+
     // ============================ standalone AE2-side devices ============================
 
     /**
