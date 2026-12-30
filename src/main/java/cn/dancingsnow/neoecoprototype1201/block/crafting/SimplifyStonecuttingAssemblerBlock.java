@@ -1,7 +1,7 @@
 package cn.dancingsnow.neoecoprototype1201.block.crafting;
 
 import appeng.block.crafting.MolecularAssemblerBlock;
-import appeng.blockentity.crafting.MolecularAssemblerBlockEntity;
+import cn.dancingsnow.neoecoprototype1201.blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
 import appeng.util.InteractionUtil;
@@ -34,8 +34,8 @@ public class SimplifyStonecuttingAssemblerBlock extends MolecularAssemblerBlock 
     @Override
     public InteractionResult onActivated(Level level, BlockPos pos, Player player, InteractionHand hand,
                                          ItemStack heldItem, BlockHitResult hit) {
-        MolecularAssemblerBlockEntity blockEntity = getBlockEntity(level, pos);
-        if (blockEntity == null || InteractionUtil.isInAlternateUseMode(player)) {
+        if (!(level.getBlockEntity(pos) instanceof SimplifyStonecuttingAssemblerBlockEntity blockEntity)
+                || InteractionUtil.isInAlternateUseMode(player)) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {

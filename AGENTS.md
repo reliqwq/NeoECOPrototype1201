@@ -112,6 +112,15 @@ jar 放在 `参考模组/`，拷贝时去掉 `+` 免得 Gradle 当动态版本�
 只差这 20 个像素（蓝/橙/紫 = L4/L6/L9）。档位颜色跟**细胞**走、不跟宿主走，这条是 eco 的口径。
 **仍未眼验**：这套改动要重启客户端才看得见（他 13:30 起那一轮在这之前）。
 
+**指南自 2026-12-30 起只有一份正文源：1.21.1 的 `F:/neoecoSimplify/.../ae2guide/`。** 改完 1.21.1 后在本线跑
+`python tools/sync_guide.py`，脚本做三件事：① 命名空间 `neoecoprototype:`→`neoecoprototype1201:` 与五只物品细胞的
+别名（`simplify_item_storage_cell_*`→`prototype_item_cell_*`）；② 按本线注册内容选择性展示——删掉整页不可用的
+`subsystem_channel_module.md`、两语各三节无对应内容的章节（ME 箱子、集成工作站升级卡、充能绿晶晶格）与所有
+未注册 id 的行；③ 把本线独有注册物品（格力特建筑族、冷内容、旧名细胞等 98 个）从 `tools/guide_local_ids.json`
+合进 `index.md` 的 `item_ids`，保证 171/171 个注册 id 都能在书里点开。场景走完整 NBT 编解码（解析→重序列化
+逐字节相同才写）把 `neoecoprototype:` 换成我们的命名空间并校验 palette；脚本幂等，重跑字节不变。
+现量 8 页（双语各 8）+ 4 颗场景，全部由 1.21.1 派生；`check_pages()` 的五条闸门不变。
+
 **指南里的 3D 场景（`ae2guide/scenes/*.nbt`）是这条线上自己产的东西。** 做法：世界里用结构方块存 →
 文件落在 `run/saves/<world>/generated/minecraft/structures/<name>.nbt`（gzip NBT）→ 按内容改名拷进
 `ae2guide/scenes/` → 在**两种语言**的页里各写一次
@@ -125,9 +134,10 @@ jar 放在 `参考模组/`，拷贝时去掉 `+` 免得 Gradle 当动态版本�
 当天用 `C:/tmp/scene_namespace.py` 就地把 palette 换成我们的命名空间（逐颗先证明"解析→重序列化"与原文件**逐字节相同**
 才敢写；写完再读一遍同样 round-trip 通过），并给守卫补上第五条。**没验的**：这两颗的摆法仍是 1.21.1 世界里的形状，
 这条线的最小合法摆法若与它不同，图画是对的但摆法不对——要这条线的真相就得在世界里重存一遍（同 `c1_main_best` 的做法）。
-另外 `l1_storage_main.nbt` 的 palette 是干净的，但它体内还留着**改名前**的方块实体数据（`id` 写作 `neoecoprototype1201:drive`
+另外旧的本机捕获 `l1_storage_main.nbt` 的 palette 是干净的，但它体内还留着**改名前**的方块实体数据（`id` 写作 `neoecoprototype1201:drive`
 `energy_cell` `storage_host` `storage_vent` 等，都在 `blocks[].nbt` 的 `ForgeCaps`/`visual` 里，本条线不注册这些裸 id）——
-不影响方块渲染（渲染只看 palette），**但会不会让预览报错误没量**。
+不影响方块渲染（渲染只看 palette），**但会不会让预览报错误没量**；2026-12-30 起四颗场景全部改由 `tools/sync_guide.py`
+从 1.21.1 同步（`l1_storage_main.nbt` 已被 `l1_storage_min.nbt` 取代），这个问题随之消失。
 另外结构方块文件里**不要留 `author`/`pos`/`name`/`time`/`metadata`**（现在四颗都干净，顶层只有 DataVersion/size/blocks/palette/entities，每颗 112 格＝整盒捕获），
 那是会把玩家名和坐标打进 jar 的地方。
 
@@ -190,8 +200,8 @@ gzip 体）；③把我们的命名空间前缀换成一个没人注册的 20 �
 现量：9 张 `c:` 标签、17 个配方标签、6 条可选 GT 桥接；控制组把绿晶晶格 A 格退回单品并把桥接改 `required:true` ⇒
 四条预期红，按原始字节还原后全绿。
 
-格力特建筑族（24 方块 + 49 配方，从 1.21.1 单向流入）由 `check_grette()` 一并兜：32 个格力特方块（24 建材 +
-8 生长族）的 Java 注册、双语 lang、blockstate、item 模型、掉落表、工具标签与指南认领，49 条配方必须是 1.20.1
+格力特建筑族（24 方块 + 51 条 `grette_*` 配方，从 1.21.1 单向流入；49 条建筑族 + 2 条水晶块打包/拆解）由 `check_grette()` 一并兜：32 个格力特方块（24 建材 +
+8 生长族）的 Java 注册、双语 lang、blockstate、item 模型、掉落表、工具标签与指南认领，51 条配方必须是 1.20.1
 `result.item` 形状且无 1.21.1 命名空间，建材 blockstate 的 `model` 不得指向 `ae2:` 等上游模型（否则游戏里画成白色赛特斯），
 `GretteWallBlock` 默认 `up=false, waterlogged=false`。建材与生长族不同，不要求 1:1 的 `models/block/<name>.json`
 与 `textures/block/<name>.png`——它们共用贴图与模板模型。12-29 跟到 1.21.1 的 `a0ab64100` 定稿后，还校验
@@ -201,7 +211,8 @@ gzip 体）；③把我们的命名空间前缀换成一个没人注册的 20 �
 `ae2:`、删一条 `walls` 成员并把墙子模型改回非 `_tiled` ⇒ 全部精确红在预期句，还原后全绿。
 
 L1 能源元件（独立 100,000 AE 蓄电块 + 子系统能量仓 200,000 AE，跟 1.21.1 最新口径）由 `check_l1_energy_cell()`
-兜：AE2 `EnergyCellBlock` 注册、`SimplifyTier.L1` 的 200_000L、8 条相关配方的形状与产量、5 档 level 模型、
+兜：AE2 `EnergyCellBlock` 注册、`SimplifyTier.L1` 的 200_000L、8 条相关配方的形状与产量、5 档 `fullness` 模型
+（AE2 1.20.1 的方块属性是 `fullness`，2026-12-30 前误写 `level=` 导致五档全部 `Unknown blockstate property` / `missing model`）、
 `cell_base.json` 四条发光面（`forge_data` + `ambient_occlusion:false` + `cutout_mipped`）与双语名称。
 本线没有 1.21.1 的 `charged_green_crystal_matrix`（充电配方链尚未移植），所以 L1 供能接口装配室配方仍用
 `neoecoae:superconducting_processor`，对应指南表也未改；三个普通接口的合成用途 tooltip 同样因为没有集中
@@ -226,11 +237,15 @@ crafting unit 注册为 `RenderType.cutout()`（NeoForge 19.x 则走模型的 `g
 四条预期红，还原后全绿。
 
 配方口径与母岩色板由 `check_recipe_parity()` 兜：7 条既有配方调整（小宗矩阵/外壳无序、工人核心、
-EC9 装配室、母岩粉压印器彩蛋）、8 条格力特兼容配方，以及 9 张生长族贴图的最终版 sha256
+EC9 装配室、母岩粉压印器彩蛋）、10 条格力特兼容配方、5 条补齐的装配室配方（三只玩偶、细雪流体、
+ae2lt 门控过载处理器），以及 9 张生长族贴图的最终版 sha256
 （母岩四档此前漏同步，仍是旧青绿版；建筑族按 `grette_` 前缀同步时没覆盖到这些名字）。
-AAE 1.20.1 的 `ReactionChamberRecipeSerializer` 用 `"output"` CompoundTag codec + `"input_items"`/
-`"fluid"`/`"energy"`（IngredientStack codec），与 1.21.1 的 `input_fluid`/`output` 完全不同；照抄会让
-dev server 在 `RecipeManager.fromJson` 抛 NPE 崩溃，守卫反向禁止 `advanced_ae:reaction` 再次出现。
+AAE 1.20.1 的 `ReactionChamberRecipeSerializer` 顶层 `output` 走 `CompoundTag.CODEC`（`{"#": 64,
+"#c": "ae2:i", "id": ...}`，注意是 **`#c`** 不是 1.21.1 的 `#t`），`fluid` 走
+`{"fluidStack": {"Amount": 500, "FluidName": ...}}`，`input_items` 走 `{"amount": n, "ingredient": ...}`，
+`energy` 为 int；照抄 1.21.1 的 `input_fluid`/`output` 会让 dev server 在 `RecipeManager.fromJson`
+抛 NPE 崩溃。守卫现在正向校验两条 AAE 反应仓配方并禁止 1.21.1 形状回归，
+`check_recipes()` 同时把 `fluid_result.id` 识别为流体 id（否则会误判为未注册物品）。
 本线无 `neoecoae:workstation_recovery_coolants` 流体标签，`ae2:transform` 冷浴改 `minecraft:water`；
 本线无 `sky_stone_cryotheum_ore`，谐振聚合改 `end_cryotheum_ore`。守卫的门控判据也补了一条：**mod 专属
 配方序列化器（如 `mekanism:crushing`、`advanced_ae:reaction`）的命名空间本身就要求 `forge:mod_loaded`，

@@ -7,6 +7,7 @@ navigation:
 item_ids:
   - neoecoprototype1201:simplify_storage_controller
   - neoecoprototype1201:simplify_drive
+  - neoecoprototype1201:l1_energy_cell
   - neoecoprototype1201:simplify_energy_cell
   - neoecoprototype1201:prototype_item_cell_1k
   - neoecoprototype1201:prototype_item_cell_16k
@@ -20,54 +21,81 @@ item_ids:
   - neoecoprototype1201:simplify_fluid_storage_cell_4m
   - neoecoprototype1201:simplify_chemical_storage_cell_1k
   - neoecoprototype1201:simplify_chemical_storage_cell_16k
-  - neoecoprototype1201:simplify_chemical_storage_cell_64k
   - neoecoprototype1201:simplify_chemical_storage_cell_1m
   - neoecoprototype1201:simplify_chemical_storage_cell_4m
+  - neoecoprototype1201:simplify_small_bulk_storage_cell
+  - neoecoprototype1201:simplify_small_bulk_storage_cell_expanded
+  - neoecoprototype1201:simplify_small_bulk_fluid_storage_cell
+  - neoecoprototype1201:simplify_small_bulk_fluid_storage_cell_expanded
+  - neoecoprototype1201:simplify_small_bulk_expansion_card
+  - neoecoprototype1201:simplify_small_bulk_storage_matrix_housing
+  - neoecoprototype1201:simplify_small_bulk_fluid_storage_matrix_housing
+  - neoecoprototype1201:simplify_fe_cell_housing
+  - neoecoprototype1201:simplify_fe_storage_cell_1k
+  - neoecoprototype1201:simplify_fe_storage_cell_1m
+  - neoecoprototype1201:simplify_fe_storage_cell_4m
+  - neoecoprototype1201:simplify_singularity_cell
+  - neoecoprototype1201:simplify_sky_stone_dust_cell
+  - neoecoprototype1201:energized_energy_cell_16g
+  - neoecoprototype1201:energized_energy_cell_512g
 ---
 
 # L1 存储系统
-L1 存储系统是一套可扩展的多方块——把存储矩阵挂进 ME 网络——待机总耗电是 eco L4 同级结构的 **1/8**。
 
-兼容存储矩阵集中在 [支持的存储矩阵](matrix_types.md) 一页对照。
+## L1存储子系统是什么
+
+相当于多方块版的 <ItemLink id="ae2:drive" />：把存储矩阵挂进 ME 网络，长度可变，自带能量元件。
+
+## 建造结构
+
+<ItemGrid>
+  <ItemIcon id="neoecoprototype1201:simplify_storage_controller" />
+  <ItemIcon id="neoecoprototype1201:simplify_drive" />
+  <ItemIcon id="neoecoprototype1201:l1_energy_cell" />
+  <ItemIcon id="neoecoprototype1201:simplify_energy_cell" />
+</ItemGrid>
+
+> 收集材料时，可以配合 JEI 选择结构，按“+”编写样板，一键下单所需的所有方块。
 
 <GameScene zoom="4" interactive={true}>
-  <ImportStructure src="../scenes/l1_storage_main.nbt" />
+  <ImportStructure src="../scenes/l1_storage_min.nbt" />
   <IsometricCamera yaw="45" pitch="30" />
 </GameScene>
 
-## 部件
+## 接口与通讯接口
 
-| 部件 | 空闲耗电 |
-|------|----------|
-| L1存储子系统主机 | 32.25 AE/t |
-| L1存储子系统矩阵驱动器 | 每台 32 AE/t |
-| 能量仓 | 0 |
-| L1存储子系统接口 | 2 AE/t |
-|L1 存储子系统通讯接口 | 2 AE/t |
-| L1存储子系统散热器 | 4 AE/t |
-| L1存储子系统外壳 | 2 AE/t |
+  升级替换为通讯接口可打开eco的io端口功能界面。
 
-## 搭建步骤
+## 装入存储矩阵
 
-与 eco 一致，不再赘述。
+L1 驱动器挂载 L1 级存储矩阵，在元件工作台里分区。更高档的 eco 矩阵需服务端配置 `additional_storage_cells` 放行才会挂载。
 
-## 通讯接口
+<ItemGrid>
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_1k" />
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_16k" />
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_64k" />
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_1m" />
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_4m" />
+</ItemGrid>
 
-默认自动搭建是接口，通讯接口请自行升级。
+安装 MEGA Cells、AppliedFlux、AE2 Omni Cells、Mekanism 或 Ars Énergistique 后，还可使用对应的小宗、FE、全能、化学品或魔源矩阵。自产矩阵（如 <ItemLink id="neoecoprototype1201:simplify_singularity_cell" />）随时间自动产出物品而不接受投入。具体容量和配方见 JEI 与物品提示。
 
-## 选哪种矩阵
+## 能源元件
 
-| 要存什么 | 矩阵系列 | 需要的模组 |
-|----------|----------|------------|
-| 物品、流体、化学品（1K - 4M） | 物品 / 流体 / 化学品存储矩阵 | 化学品另需 Mekanism 与 Applied Mekanistics |
-| 单种近乎无限 | [小宗存储矩阵](small_bulk_matrices.md) | MEGA Cells |
-| omni | 全能 / 量子 / 复合全能矩阵（1K / 1M） | AE2 Omni Cells |
-| 指定物品无限囤积 | 无限矩阵（`concrete`）/ KubeJS 无限矩阵 |
-| FE 能量 | FE 存储矩阵，见[矩阵总览](matrix_types.md) | AppliedFlux |
-| 奇点，不用凝聚器 | [L1 奇点元件](singularity_cell.md) | - |
+**L1 能源元件 → LT1 密度能量元件**
+<RecipeFor id="neoecoprototype1201:l1_energy_cell" />
+<RecipeFor id="neoecoprototype1201:simplify_energy_cell" />
 
-矩阵在 AE2 的元件工作台里分区。奇点元件不能分区也不能存储。
+**盈能能源元件**
 
-## eco存储矩阵
+> 超级无敌大电池
 
-eco 更高等级的元件插得进去但不挂载：挂载规则是宿主档位 ≥ 细胞档位，本线全部是 L1，所以更高档的一律不挂载。
+<Row>
+  <BlockImage id="neoecoprototype1201:energized_energy_cell_16g" scale="3"></BlockImage>
+  <BlockImage id="neoecoprototype1201:energized_energy_cell_512g" scale="3"></BlockImage>
+</Row>
+
+都在 eco 的 <ItemLink id="neoecoae:integrated_working_station" /> 里合成，各耗能 100k FE：
+
+- **16G 元件**<ItemLink id="neoecoprototype1201:energized_energy_cell_16g" />
+- **256G 元件**<ItemLink id="neoecoprototype1201:energized_energy_cell_512g" />

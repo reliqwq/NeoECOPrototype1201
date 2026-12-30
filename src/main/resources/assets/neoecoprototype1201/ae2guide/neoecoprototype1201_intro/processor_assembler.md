@@ -2,48 +2,24 @@
 navigation:
   title: L1 Processor Assembler
   icon: neoecoprototype1201:simplify_stonecutting_assembler
-  position: 30
+  position: 40
   parent: neoecoprototype1201_intro/index.md
 item_ids:
-  - neoecoprototype1201:backup_drive
-  - neoecoprototype1201:cable_pattern_provider
-  - ae2:silicon
-  - neoecoae:crystal_matrix
-  - neoecoae:superconducting_processor
-  - neoecoae:energized_superconductive_ingot
-  - neoecoprototype1201:ec9_processor_assembler
-  - neoecoprototype1201:simplify_pattern_provider
   - neoecoprototype1201:simplify_stonecutting_assembler
-  - neoecoprototype1201:simplify_structure_expansion_card
-  - neoecoprototype1201:simplify_work_order_upgrade_computation_l9
-  - neoecoprototype1201:simplify_work_order_upgrade_crafting_l9
-  - neoecoprototype1201:simplify_work_order_upgrade_storage_l9
-  - neoecoprototype1201:simplify_work_order_grow_computation_l4
-  - neoecoprototype1201:simplify_work_order_grow_computation_l6
-  - neoecoprototype1201:simplify_work_order_grow_computation_l9
-  - neoecoprototype1201:simplify_work_order_grow_crafting_l4
-  - neoecoprototype1201:simplify_work_order_grow_crafting_l6
-  - neoecoprototype1201:simplify_work_order_grow_crafting_l9
-  - neoecoprototype1201:simplify_work_order_grow_f1_crafting
-  - neoecoprototype1201:simplify_work_order_grow_l1_storage
-  - neoecoprototype1201:simplify_work_order_grow_storage_l4
-  - neoecoprototype1201:simplify_work_order_grow_storage_l6
-  - neoecoprototype1201:simplify_work_order_grow_storage_l9
+  - neoecoprototype1201:simplify_pattern_provider
+  - neoecoprototype1201:ec9_processor_assembler
+  - neoecoprototype1201:simplify_green_crystal_matrix
 ---
 
 # L1 Processor Assembler
 
-The **L1 Processor Assembler** is a green-shell version of the <ItemLink id="ae2:molecular_assembler" /> built for saves that do not have an inscriber yet: it crafts the three processors straight from patterns. It runs only this mod's processor assembly recipes; ordinary molecular assembly patterns are refused, and that work belongs to a Molecular Assembler. It is used with the L1 Pattern Provider below.
-
-Its recipe gate and batching rules live in this mod's own block entity; no AE2 mixin is used.
+The **L1 Processor Assembler** is a green-shell version of the <ItemLink id="ae2:molecular_assembler" />: it crafts this mod's processor recipes straight from patterns, up to four sets per cycle, and can route processor recipes that produce fluid into the AE network. It runs only the curated recipes listed below - the inscriber-derived ones (another mod's press recipes) belong to the **L1-EC9** below, and ordinary molecular assembly patterns are refused. It is used with the L1 Pattern Provider below.
 
 <ItemGrid>
   <ItemIcon id="neoecoprototype1201:simplify_stonecutting_assembler" />
+  <ItemIcon id="neoecoprototype1201:ec9_processor_assembler" />
   <ItemIcon id="neoecoprototype1201:simplify_pattern_provider" />
-  <ItemIcon id="neoecoprototype1201:cable_pattern_provider" />
 </ItemGrid>
-
-The provider also mounts on one face of a cable bus. The two forms convert into each other in a crafting table, one for one.
 
 Both are made in a **crafting table**: the assembler is 1 Molecular Assembler + 4 Trait Casings + 4 Green Crystal Matrices, and the provider is 1 ME Pattern Provider + 4 Quartz Glass + 4 Green Crystal Matrices, giving **2** per craft.
 
@@ -54,39 +30,51 @@ Both are made in a **crafting table**: the assembler is 1 Molecular Assembler + 
 
 ## Built-in recipes
 
-The three processors (EC9 can derive further recipes from the inscriber, see below):
+The five processors (the overload processor needs AE2 Lightning Tech; other press recipes in the inscriber are also derived, see below):
 
-| Output | Ingredients |
-|--------|-------------|
-| Logic Processor | silicon + redstone dust + gold ingot |
-| Calculation Processor | silicon + redstone dust + certus quartz crystal |
-| Engineering Processor | silicon + redstone dust + diamond |
+- **Logic Processor**: silicon + redstone dust + gold ingot
+- **Calculation Processor**: silicon + redstone dust + certus quartz crystal
+- **Engineering Processor**: silicon + redstone dust + diamond
+- **Superconducting Processor**: Energized Superconductive Ingot + silicon + Crystal Matrix
+- **Overload Processor (AE2 Lightning Tech)**: silicon + redstone dust + Overload Crystal
 
-Both machines also make the Superconducting Processor:
+The other seven:
 
-| Output | Ingredients |
-|--------|-------------|
-| <ItemLink id="neoecoae:superconducting_processor" /> | crystal matrix + energized superconductive ingot + silicon |
-
-The other eight:
-
-| Output | Ingredients |
-|--------|-------------|
-| L1 Powered ME Interface | 2 Crystal Resonance Generators + 1 ME Interface + 1 Superconducting Processor |
-| ECOP - Structure Expansion Card | Memory Card + Aluminum Ingot + Green Crystal Matrix |
-| Energized Reinforced Threading Core | 2 ECO - CM4A Threading Cores + 1 ECO - C1 Computation Substructure Casing |
-| ECO - CE1R Flash Crystal Array | 2 ECO - CE1 Flash Crystal Arrays + 1 ECO - L4 Storage Component |
-| Snowball / powder snow bucket | 4 snow blocks → 4 snowballs; 3 snowballs + 1 bucket → powder snow bucket |
-| reliqwq's Fumo Doll | the L1 storage host + C1 computation host + F1 crafting host |
-| Yang120's Fumo Doll | eco's L4 storage host + C4 computation host + F4 crafting host |
-| kouooki's Fumo Doll | pink dye + dried kelp + brown mushroom |
+- **[L1 Powered ME Interface](powered_interface.md)**: 2 Crystal Resonance Generators + 1 ME Interface + 1 Superconducting Processor
+- **Energized Reinforced Threading Core**: 2 ECO - CM4A Threading Cores + 1 ECO - C1 Computation Substructure Casing
+- **ECO - CE1R Flash Crystal Array**: 2 ECO - CE4 Storage Components + 1 ECO - CE1 Flash Crystal Array
+- **Snowball / powder snow**: 4 snow blocks → 16 snowballs; 3 snowballs → 1k mB liquid powder snow; 3 snowballs + 1 bucket → powder snow bucket
+- **reliqwq's Fumo Doll**: the L1 storage host + C1 computation host + F1 crafting host
+- **Yang120's Fumo Doll**: eco's C4 computation host + 2 CE1R Flash Crystal Arrays
+- **kouooki's Fumo Doll**: pink dye + dried kelp + brown mushroom
 
 Silicon, gold and diamond are taken by tag, so any mod's version counts.
 
-Only EC9 derives further processor recipes from the inscriber in place - recipes other mods add there need no data file here.
+Other press recipes in the inscriber are also derived live, so a recipe another mod adds to the inscriber works with no data file - those derived recipes run on the **L1-EC9**, not on this machine. Two server config keys govern that:
+
+- `derive_processor_recipes_from_inscriber`: switches the inscriber derivation off
+- `disabled_processor_recipes`: excludes processors by output
 
 ## Speed and batching
 
-L1 has five <ItemLink id="ae2:speed_card" /> slots: one craft takes 100 ticks empty and 20 ticks with five cards. It accepts only 1× patterns and always executes one recipe unit.
+5 card slots take nothing but the <ItemLink id="ae2:speed_card" />: one craft costs 100 ticks empty and 20 ticks with five cards in.
 
-EC9 has six speed-card slots and takes **1 tick** with six cards in an adequately powered network. It accepts encoded batches up to `processor_assembler_max_runs_per_cycle` (default **64**, range **1–192**), but never expands a 1× pattern automatically. An oversized batch, or one whose ingredients do not fit the nine-slot grid, is refused whole and its materials stay in the network.
+However many complete sets a push carries (up to 4 on L1), they finish in a **single** cycle - output scales with the multiplier, time does not - so more cards are the only way to go faster. **This machine's base parallelism is 4 sets per cycle**: a pattern asking for more than four sets is refused whole and the materials go back to the network (refused, not partly run). Manual loading likewise runs min(non-empty slot counts, 4) sets per batch and leaves the remainder in its slots. Larger batches belong to the L1-EC9.
+
+1. **`processor_assembler_max_runs_per_cycle`** (server config, default 64, range 1-192): the most sets one cycle may process. The default 64 is one full stack of a one-per-craft processor - what the cycle ejects outright, with no surplus sent to the network; lowering it tightens the machine (1 means one set per cycle), raising it widens the batch up to 192, the ceiling the recipes themselves set (the grid holds 576 items; a three-ingredient processor costs three per run). A larger pattern is refused - refused, not partly run.
+2. **`processor_assembler_max_runs_per_cycle` applies to the L1-EC9**: the same server config bounds its batches (default 64, up to 192 sets per cycle); the L1 machine above ignores it and is fixed at 4 sets per cycle.
+
+Raise the config to process more per cycle on the L1-EC9, up to 192 - the key will not take more. One stack of the output reaches the machine per round; the rest is inserted into the network rather than lost. Fluid outputs land in the network the same way, so the 64x liquid powder snow pattern runs on the L1-EC9.
+
+## L1-EC9 Processor Assembler
+
+The **L1-EC9** is the assembler's big sibling, made in a crafting table from 2 L1 Processor Assemblers + 4 Crystal Matrices + 1 ECO - FX Worker + 2 ECO - FT9 Parallel Core:
+
+<RecipeFor id="neoecoprototype1201:ec9_processor_assembler" />
+
+It runs the **same recipe family, batched**: a 64x pattern processes 64 sets in one cycle (bounded by the same server config), and it is the only machine that runs the **inscriber-derived recipes** - every press recipe another mod adds to AE2's inscriber, with no data file. It also owns the **ECOP - Structure Expansion Card** recipe (Memory Card + Aluminum Ingot + Green Crystal Matrix), which the L1 assembler and the L1 workstation module refuse. Everything else about it matches the L1 machine above: same cards, same network plumbing, same fluid-into-network delivery.
+
+## L1 Pattern Provider
+
+The **L1 Pattern Provider** is the L1 version of the <ItemLink id="ae2:pattern_provider" />: **27 pattern slots** instead of 9, and it round-robins ingredients into adjacent inventories exactly as vanilla does. Its recipe is at the top of this page.
+

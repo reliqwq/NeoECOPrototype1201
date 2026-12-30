@@ -1,13 +1,11 @@
 package cn.dancingsnow.neoecoprototype1201.menu;
 
-import appeng.blockentity.crafting.MolecularAssemblerBlockEntity;
 import appeng.api.inventories.InternalInventory;
 import appeng.menu.SlotSemantics;
 import appeng.menu.implementations.UpgradeableMenu;
 import appeng.menu.interfaces.IProgressProvider;
 import appeng.menu.locator.MenuLocators;
 import appeng.menu.locator.MenuLocator;
-import appeng.menu.slot.OutputSlot;
 import cn.dancingsnow.neoecoprototype1201.Registration;
 import cn.dancingsnow.neoecoprototype1201.blockentity.crafting.SimplifyStonecuttingAssemblerBlockEntity;
 import net.minecraft.network.FriendlyByteBuf;
@@ -20,19 +18,16 @@ import net.minecraft.world.entity.player.Inventory;
  * required. A regular {@code AppEngSlot} writes through to the slot's inventory and lets the player take
  * leftovers back, which is exactly the hand-fed behaviour wanted here.
  *
- * <p>The pattern slot is the manual hole. AE2 picks up any hand-placed crafting pattern inside
- * {@code MolecularAssemblerBlockEntity.recalculatePlan()}, which never passes {@code pushPattern} - so the
- * pattern gate on the block entity cannot refuse it, and leaving the slot in would make this machine a
- * green-skinned AE2 assembler. The slot has to go, and going through AE2's own menu class is not an option
- * either: its constructor names {@code MolecularAssemblerMenu.TYPE} as its own type, and Forge 1.20.1 puts
+ * <p>Going through AE2's own menu class is not an option: its constructor names
+ * {@code MolecularAssemblerMenu.TYPE} as its own type, and Forge 1.20.1 puts
  * {@code AbstractContainerMenu.getType()} on the wire ({@code NetworkHooks.openScreen}, offset 142), so a
  * subclass of AE2's menu would still be sent - and opened - as AE2's machine.</p>
  */
 public class ProcessorAssemblerMenu extends UpgradeableMenu<SimplifyStonecuttingAssemblerBlockEntity>
         implements IProgressProvider {
-    /** AE2's assembler inventory is grid 0..8, output 9, encoded pattern 10 - we simply stop at 9. */
     private static final int GRID_SLOTS = 9;
-    private static final int OUTPUT_SLOT = 9;
+    /** The standalone block entity's output inventory has a single slot. */
+    private static final int OUTPUT_SLOT = 0;
 
     private final SimplifyStonecuttingAssemblerBlockEntity assembler;
     private int craftProgress;
@@ -46,12 +41,14 @@ public class ProcessorAssemblerMenu extends UpgradeableMenu<SimplifyStonecutting
     protected void setupConfig() {
         super.setupConfig();
         // setupConfig runs from the super constructor, before this.assembler is assigned.
-        InternalInventory inventory = ((SimplifyStonecuttingAssemblerBlockEntity) getHost())
-                .getSubInventory(MolecularAssemblerBlockEntity.INV_MAIN);
+        SimplifyStonecuttingAssemblerBlockEntity host =
+                (SimplifyStonecuttingAssemblerBlockEntity) getHost();
+        InternalInventory inventory = host.getManualGrid();
         for (int slot = 0; slot < GRID_SLOTS; slot++) {
             addSlot(new appeng.menu.slot.AppEngSlot(inventory, slot), SlotSemantics.MACHINE_CRAFTING_GRID);
         }
-        addSlot(new OutputSlot(inventory, OUTPUT_SLOT, null), SlotSemantics.MACHINE_OUTPUT);
+        addSlot(new AssemblerOutputSlot(host, host.getOutputInventory(), OUTPUT_SLOT),
+                SlotSemantics.MACHINE_OUTPUT);
     }
 
     /**

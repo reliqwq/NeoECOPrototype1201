@@ -7,6 +7,7 @@ navigation:
 item_ids:
   - neoecoprototype1201:simplify_storage_controller
   - neoecoprototype1201:simplify_drive
+  - neoecoprototype1201:l1_energy_cell
   - neoecoprototype1201:simplify_energy_cell
   - neoecoprototype1201:prototype_item_cell_1k
   - neoecoprototype1201:prototype_item_cell_16k
@@ -20,53 +21,80 @@ item_ids:
   - neoecoprototype1201:simplify_fluid_storage_cell_4m
   - neoecoprototype1201:simplify_chemical_storage_cell_1k
   - neoecoprototype1201:simplify_chemical_storage_cell_16k
-  - neoecoprototype1201:simplify_chemical_storage_cell_64k
   - neoecoprototype1201:simplify_chemical_storage_cell_1m
   - neoecoprototype1201:simplify_chemical_storage_cell_4m
+  - neoecoprototype1201:simplify_small_bulk_storage_cell
+  - neoecoprototype1201:simplify_small_bulk_storage_cell_expanded
+  - neoecoprototype1201:simplify_small_bulk_fluid_storage_cell
+  - neoecoprototype1201:simplify_small_bulk_fluid_storage_cell_expanded
+  - neoecoprototype1201:simplify_small_bulk_expansion_card
+  - neoecoprototype1201:simplify_small_bulk_storage_matrix_housing
+  - neoecoprototype1201:simplify_small_bulk_fluid_storage_matrix_housing
+  - neoecoprototype1201:simplify_fe_cell_housing
+  - neoecoprototype1201:simplify_fe_storage_cell_1k
+  - neoecoprototype1201:simplify_fe_storage_cell_1m
+  - neoecoprototype1201:simplify_fe_storage_cell_4m
+  - neoecoprototype1201:simplify_singularity_cell
+  - neoecoprototype1201:simplify_sky_stone_dust_cell
+  - neoecoprototype1201:energized_energy_cell_16g
+  - neoecoprototype1201:energized_energy_cell_512g
 ---
 
 # L1 Storage System
 
-The L1 Storage System is an extensible multiblock that does the job of AE2's <ItemLink id="ae2:drive" /> - it mounts storage matrices into the ME network - but it carries its own energy buffer, and it brings eco's L4 shape forward to the L1 tier. It idles at **1/8** of what eco's L4 equivalent costs.
+## What it is
 
-Which matrix families fit in this drive, and what each one's capacity and type limit is, is laid out on one page: [Supported storage matrices](matrix_types.md).
-
-<GameScene zoom="4" interactive={true}>
-  <ImportStructure src="../scenes/l1_storage_main.nbt" />
-  <IsometricCamera yaw="45" pitch="30" />
-</GameScene>
-
-## Parts
-
-| Part | What it does | Idle draw |
-|------|--------------|-----------|
-| Storage host | Fixes the tier at L1; **its front face is the control face** | 32.25 AE/t |
-| Storage matrix drive | one storage matrix; insert a cell by right-clicking, take it out sneak-right-clicking empty-handed | 32 AE/t each |
-| Energy cell | Buffers **200,000 AE** for the structure and shares it with the network | 0 |
-| Storage interface | Turns invisible once formed and hands the cluster's grid node to outside ME cables | 2 AE/t |
-| Storage network interface | The one the player opens: same cluster behaviour plus eco's interface UI | 2 AE/t |
-| Storage vent | Appearance and an idle draw, that is all | 4 AE/t |
-| Storage casing | Fills out the frame | 2 AE/t |
-
-Members not named above draw **2 AE/t** - that is eco's shared 16 AE/t component baseline, scaled to L1. The host's **32.25 AE/t** is not a typo: eco's baseline for a storage host is 258 AE/t, and L1 scales it by 1/8.
+A multiblock equivalent of the <ItemLink id="ae2:drive" />: it mounts storage matrices into the ME network, has variable length and carries a 200k AE energy buffer.
 
 ## Building it
 
-Same shape as eco's own storage system - frame the host, mount drives in rows, keep an energy cell in the structure, fill the rest with casings.
+<ItemGrid>
+  <ItemIcon id="neoecoprototype1201:simplify_storage_controller" />
+  <ItemIcon id="neoecoprototype1201:simplify_drive" />
+  <ItemIcon id="neoecoprototype1201:l1_energy_cell" />
+  <ItemIcon id="neoecoprototype1201:simplify_energy_cell" />
+</ItemGrid>
 
-## Which matrix
+> When gathering materials, select the structure in JEI and press “+” to write a pattern for every block at once.
 
-| What to store | Matrix family | Needs |
-|---------------|---------------|-------|
-| Items, fluids, chemicals (1K - 4M) | item / fluid / chemical storage matrices | chemicals also need Mekanism and Applied Mekanistics |
-| A few resources, each nearly unlimited | [Small Bulk Matrices](small_bulk_matrices.md) | MEGA Cells |
-| Many resources at once | universal / quantum / complex universal matrices (1K / 1M) | AE2 Omni Cells |
-| One item, infinitely | infinite matrix (`concrete`) / KubeJS infinite matrix | - |
-| FE | FE storage matrices - on the [matrix page](matrix_types.md) | AppliedFlux |
-| Singularities, no Matter Condenser build | [L1 Singularity Cell](singularity_cell.md) | - |
+<GameScene zoom="4" interactive={true}>
+  <ImportStructure src="../scenes/l1_storage_min.nbt" />
+  <IsometricCamera yaw="45" pitch="30" />
+</GameScene>
 
-Partition a matrix in AE2's cell workbench to give it a whitelist. The singularity cell is the exception: it holds only what it grows itself and cannot be partitioned.
+The structure also requires a storage interface in the fixed slot behind and to the left of the host; it turns invisible once formed. Use the host GUI's auto-build panel to preview and place the structure, then extend by adding whole drive columns.
 
-## Other mods' cells
+## Loading storage matrices
 
-Mounting follows the tier: a drive mounts cells whose tier is at or below the host's own. Everything here is L1, so eco's higher-tier cells insert but never mount - their capacity would show on the panel and nothing would reach the network.
+L1 drives mount L1-tier storage matrices; partition them in AE2's cell workbench. Higher-tier eco matrices only mount when `additional_storage_cells` in the server config allows them.
+
+<ItemGrid>
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_1k" />
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_16k" />
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_64k" />
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_1m" />
+  <ItemIcon id="neoecoprototype1201:prototype_item_cell_4m" />
+</ItemGrid>
+
+With MEGA Cells, AppliedFlux, AE2 Omni Cells, Mekanism or Ars Énergistique installed, their small bulk, FE, universal, chemical or source matrices can be used too. Self-growing matrices (such as <ItemLink id="neoecoprototype1201:simplify_singularity_cell" />) produce their item over time instead of accepting input. Check JEI and item tooltips for recipes and capacities.
+
+## Energy Cells
+
+**L1 Energy Cell -> LT1 Density Energy Cell** (crafting chain): first craft the upstream intermediate <ItemLink id="neoecoprototype1201:l1_energy_cell" /> from storage casing, glass and certus quartz, then combine it into the multiblock's <ItemLink id="neoecoprototype1201:simplify_energy_cell" />:
+
+<RecipeFor id="neoecoprototype1201:l1_energy_cell" />
+<RecipeFor id="neoecoprototype1201:simplify_energy_cell" />
+
+**Energized Energy Cells**
+
+Standalone battery blocks that can sit directly on a network or touch each other without cables: they draw 0 AE/t idle and keep their charge when broken.
+
+<Row>
+  <BlockImage id="neoecoprototype1201:energized_energy_cell_16g" scale="3"></BlockImage>
+  <BlockImage id="neoecoprototype1201:energized_energy_cell_512g" scale="3"></BlockImage>
+</Row>
+
+Crafted in eco's <ItemLink id="neoecoae:integrated_working_station" /> for 100k FE each:
+
+- **16G cell** (<ItemLink id="neoecoprototype1201:energized_energy_cell_16g" />, 16G AE): 8 ECO - LT9 High Density Energy Cells + 32 Energized Superconductive Blocks + 64 Green Crystal Matrices.
+- **256G cell** (`neoecoprototype1201:energized_energy_cell_512g`, 256G AE): 8 of the 16G cells + 1 Energized Superconductive Block.

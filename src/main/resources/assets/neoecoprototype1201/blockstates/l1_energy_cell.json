@@ -1,18 +1,18 @@
 {
   "variants": {
-    "level=0": {
+    "fullness=0": {
       "model": "neoecoprototype1201:block/l1_energy_cell/cell_0"
     },
-    "level=1": {
+    "fullness=1": {
       "model": "neoecoprototype1201:block/l1_energy_cell/cell_1"
     },
-    "level=2": {
+    "fullness=2": {
       "model": "neoecoprototype1201:block/l1_energy_cell/cell_2"
     },
-    "level=3": {
+    "fullness=3": {
       "model": "neoecoprototype1201:block/l1_energy_cell/cell_3"
     },
-    "level=4": {
+    "fullness=4": {
       "model": "neoecoprototype1201:block/l1_energy_cell/cell_4"
     }
   }

@@ -1,0 +1,18 @@
+{
+  "type": "neoecoprototype1201:processor_assembler",
+  "ingredients": [
+    {
+      "item": "neoecoae:computation_system_l4"
+    },
+    {
+      "item": "neoecoprototype1201:energized_computation_cell_4m"
+    },
+    {
+      "item": "neoecoprototype1201:energized_computation_cell_4m"
+    }
+  ],
+  "result": {
+    "item": "neoecoprototype1201:fumo_doll_yang120",
+    "count": 1
+  }
+}

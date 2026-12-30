@@ -1,19 +1,16 @@
 ---
-navigation:
-  title: Neo ECO Prototype
-  position: 200
 item_ids:
-  - neoecoprototype1201:simplify_storage_casing
-  - neoecoprototype1201:simplify_storage_vent
-  - neoecoprototype1201:simplify_storage_interface
-  - neoecoprototype1201:simplify_storage_network_interface
-  - neoecoprototype1201:simplify_green_crystal_matrix
-  - neoecoprototype1201:l1_energy_cell
-  - neoecoprototype1201:simplify_green_aluminum_casing
+  - neoecoprototype1201:all_items_creative_cell
+  - neoecoprototype1201:backup_drive
+  - neoecoprototype1201:cable_pattern_provider
   - neoecoprototype1201:chipped_budding_grette
+  - neoecoprototype1201:cryotheum_ice_cream
+  - neoecoprototype1201:cryotheum_ice_cream_block
   - neoecoprototype1201:cryotheum_ice_cream_bucket
+  - neoecoprototype1201:cryotheum_ore
   - neoecoprototype1201:damaged_budding_grette
   - neoecoprototype1201:dissolution_bucket
+  - neoecoprototype1201:end_cryotheum_ore
   - neoecoprototype1201:flawed_budding_grette
   - neoecoprototype1201:flawless_budding_grette
   - neoecoprototype1201:fumo_doll_kouooki
@@ -22,17 +19,18 @@ item_ids:
   - neoecoprototype1201:fumo_doll_yang120
   - neoecoprototype1201:fumo_doll_yang120_cpu
   - neoecoprototype1201:fumo_doll_yang120_giant
-  - neoecoprototype1201:grette_cluster
-  - neoecoprototype1201:grette_crystal
-  - neoecoprototype1201:grette_crystal_block
   - neoecoprototype1201:grette_chiseled_crystal_block
   - neoecoprototype1201:grette_chiseled_crystal_slab
   - neoecoprototype1201:grette_chiseled_crystal_stairs
   - neoecoprototype1201:grette_chiseled_crystal_wall
+  - neoecoprototype1201:grette_cluster
+  - neoecoprototype1201:grette_crystal
+  - neoecoprototype1201:grette_crystal_block
   - neoecoprototype1201:grette_crystal_brick_slab
   - neoecoprototype1201:grette_crystal_brick_stairs
   - neoecoprototype1201:grette_crystal_brick_wall
   - neoecoprototype1201:grette_crystal_bricks
+  - neoecoprototype1201:grette_crystal_dust
   - neoecoprototype1201:grette_crystal_slab
   - neoecoprototype1201:grette_crystal_stairs
   - neoecoprototype1201:grette_crystal_wall
@@ -48,44 +46,73 @@ item_ids:
   - neoecoprototype1201:grette_smooth_crystal_slab
   - neoecoprototype1201:grette_smooth_crystal_stairs
   - neoecoprototype1201:grette_smooth_crystal_wall
-  - neoecoprototype1201:grette_crystal_dust
   - neoecoprototype1201:large_grette_bud
   - neoecoprototype1201:medium_grette_bud
-  - neoecoprototype1201:small_grette_bud
-  - neoecoprototype1201:cryotheum_ice_cream
-  - neoecoprototype1201:cryotheum_ice_cream_block
-  - neoecoprototype1201:cryotheum_ore
-  - neoecoprototype1201:end_cryotheum_ore
   - neoecoprototype1201:nether_cryotheum_ore
+  - neoecoprototype1201:pattern_generator
+  - neoecoprototype1201:pigmee_storage_cell
+  - neoecoprototype1201:pigmee_storage_matrix_housing
+  - neoecoprototype1201:simplify_chemical_storage_cell_64k
+  - neoecoprototype1201:simplify_chemical_storage_matrix_housing
+  - neoecoprototype1201:simplify_complex_universal_storage_cell_1k
+  - neoecoprototype1201:simplify_complex_universal_storage_cell_1m
+  - neoecoprototype1201:simplify_complex_universal_storage_matrix_housing
+  - neoecoprototype1201:simplify_computation_cell_1m
+  - neoecoprototype1201:simplify_computation_transmitter
+  - neoecoprototype1201:simplify_concrete_storage_cell
+  - neoecoprototype1201:simplify_concrete_storage_matrix_housing
+  - neoecoprototype1201:simplify_fluid_storage_matrix_housing
+  - neoecoprototype1201:simplify_green_aluminum_casing
+  - neoecoprototype1201:simplify_item_storage_matrix_housing
+  - neoecoprototype1201:simplify_quantum_storage_cell_1k
+  - neoecoprototype1201:simplify_quantum_storage_cell_1m
+  - neoecoprototype1201:simplify_quantum_storage_matrix_housing
+  - neoecoprototype1201:simplify_source_growing_cell
+  - neoecoprototype1201:simplify_source_storage_cell_16k
+  - neoecoprototype1201:simplify_source_storage_cell_1k
+  - neoecoprototype1201:simplify_source_storage_cell_1m
+  - neoecoprototype1201:simplify_source_storage_cell_4m
+  - neoecoprototype1201:simplify_source_storage_cell_64k
+  - neoecoprototype1201:simplify_source_storage_matrix_housing
+  - neoecoprototype1201:simplify_storage_casing
+  - neoecoprototype1201:simplify_storage_component_1m
+  - neoecoprototype1201:simplify_storage_interface
+  - neoecoprototype1201:simplify_storage_network_interface
+  - neoecoprototype1201:simplify_storage_vent
+  - neoecoprototype1201:simplify_structure_expansion_card
+  - neoecoprototype1201:simplify_universal_storage_cell_1k
+  - neoecoprototype1201:simplify_universal_storage_cell_1m
+  - neoecoprototype1201:simplify_universal_storage_matrix_housing
+  - neoecoprototype1201:simplify_work_order_grow_computation_l4
+  - neoecoprototype1201:simplify_work_order_grow_computation_l6
+  - neoecoprototype1201:simplify_work_order_grow_computation_l9
+  - neoecoprototype1201:simplify_work_order_grow_crafting_l4
+  - neoecoprototype1201:simplify_work_order_grow_crafting_l6
+  - neoecoprototype1201:simplify_work_order_grow_crafting_l9
+  - neoecoprototype1201:simplify_work_order_grow_f1_crafting
+  - neoecoprototype1201:simplify_work_order_grow_l1_storage
+  - neoecoprototype1201:simplify_work_order_grow_storage_l4
+  - neoecoprototype1201:simplify_work_order_grow_storage_l6
+  - neoecoprototype1201:simplify_work_order_grow_storage_l9
+  - neoecoprototype1201:simplify_work_order_upgrade_computation_l9
+  - neoecoprototype1201:simplify_work_order_upgrade_crafting_l9
+  - neoecoprototype1201:simplify_work_order_upgrade_storage_l9
+  - neoecoprototype1201:small_grette_bud
+navigation:
+  title: Neo ECO Prototype
+  position: 200
 ---
 
 # Neo ECO Prototype
 
-Neo ECO Prototype brings Neo ECO AE Extension's late-game content forward to **L1 early game**. The three systems (storage / computation / crafting) idle at **1/8** of eco's L4 equivalent.
+Neo ECO Prototype adds L1 early-game multiblocks for Applied Energistics 2 and ECO. Start with a subsystem and expand as needed:
 
-If you have never used eco: think of these as **more powerful AE2 versions with built-in energy buffers** - the storage side stands where an <ItemLink id="ae2:drive" /> would, the computation side supplies crafting CPUs and threads, and the crafting side corresponds to the molecular assembler.
-
-A formed L1 storage subsystem, as one shape: controller at one end, drive, energy cell, vent and one interface along the row, casing everywhere else.
-
-<GameScene zoom="4" interactive={true}>
-  <ImportStructure src="../scenes/l1_storage_main.nbt" />
-  <IsometricCamera yaw="45" pitch="30" />
-</GameScene>
-
-| What you want | Where to read |
-|---------------|----------------|
-| Automating processors from patterns | [L1 Processor Assembler](processor_assembler.md) - processors before you have an inscriber |
-| Which matrix stores what | [Supported storage matrices](matrix_types.md) |
-| The full storage multiblock | [L1 Storage System](storage_system.md) - parts, idle draw, build order |
-| Grow singularities without IO | [L1 Singularity Cell](singularity_cell.md) - it grows its own stock |
-| Few types, nearly unlimited amounts | [Small Bulk Matrices](small_bulk_matrices.md) - needs MEGA Cells, 3 types or 10 |
-| Upgrade AE2 blocks to L1 in place | [AE2 to L1 Upgrade Cards](ae2_upgrade_cards.md) - patterns come along |
-| Store large amounts of AE power | [Energized Energy Cells](energized_energy_cells.md) |
-| An ME interface that partitions items and powers the grid | [L1 Interfaces](interfaces.md) - powered and superconductive, on one page |
-| Increase computation parallelism and thread count | [L1 Computation System](computation_system.md) and [L1 Crafting System](crafting_system.md) |
-| Upgrade a formed L1 host to an eco version | [Migration Drives](migration_drives.md) |
-| Test items | [Creative Helpers](creative_helpers.md) - an endless cell and the pattern generator |
-
-Both interfaces generate power passively, but AE2 keeps only the highest-output generator per grid - see the [L1 Interfaces](interfaces.md) page.
-
-The combined three-in-one machine is still in early development and is not covered here.
+1. Build an L1 subsystem (the host GUI has an auto-build panel):
+  - <ItemImage id="neoecoprototype1201:simplify_storage_controller" scale="0.6" />[L1 Storage System](storage_system.md), mounts storage matrices, with ME chests and batteries
+  - <ItemImage id="neoecoprototype1201:simplify_computation_system" scale="0.6" />[L1 Computation System](computation_system.md), threads, parallelism and ECOP CPUs
+  - <ItemImage id="neoecoprototype1201:simplify_crafting_system" scale="0.6" />[L1 Crafting System](crafting_system.md), stores patterns and runs crafts fast
+2. Craft processing and upgrade gear as needed:
+  - <ItemImage id="neoecoprototype1201:simplify_stonecutting_assembler" scale="0.6" />[L1 / L1-EC9 Processor Assembler](processor_assembler.md), crafts processors from patterns
+  - <ItemImage id="neoecoprototype1201:ae2_pattern_provider_to_l1_card" scale="0.6" />[AE2 Upgrade Cards](ae2_upgrade_cards.md), upgrades providers and interfaces in place
+  - <ItemImage id="neoecoprototype1201:migration_drive_1_4" scale="0.6" />[Flash Ascension Drives](flash_ascension_drives.md), upgrades formed subsystems in place
+  - <ItemImage id="neoecoprototype1201:simplify_powered_me_interface" scale="0.6" />[Powered Interfaces](powered_interface.md), large-slot interfaces that power the grid

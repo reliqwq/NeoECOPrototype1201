@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "neoecoprototype1201:cable_powered_me_interface" },
+    { "tag": "c:ingots" }
+  ],
+  "result": {
+    "item": "neoecoprototype1201:ae2_interface_to_l1_powered_card",
+    "count": 1
+  }
+}

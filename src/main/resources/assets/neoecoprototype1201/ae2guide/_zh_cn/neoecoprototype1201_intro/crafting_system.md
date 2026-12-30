@@ -2,7 +2,7 @@
 navigation:
   title: L1 合成系统
   icon: neoecoprototype1201:simplify_crafting_system
-  position: 60
+  position: 30
   parent: neoecoprototype1201_intro/index.md
 item_ids:
   - neoecoprototype1201:simplify_crafting_system
@@ -17,20 +17,16 @@ item_ids:
   - neoecoprototype1201:simplify_fluid_output_hatch
 ---
 
-# L1 合成系统
+# F1 合成系统
 
-**L1 合成系统**是 eco 的 <ItemLink id="neoecoae:crafting_system_l4" /> 的 L1 版本：容纳并处理合成样板。耗电是 eco L4 同级的 **1/8**。上图即最小可运行结构。
+## 是什么
+
+eco <ItemLink id="neoecoae:crafting_system_l4" /> 的 L1 版本：多方块版的 <ItemLink id="ae2:pattern_provider" /> 与分子装配室，在智能样板总线里存放样板，由内部的工作核心执行合成。长度可变，下图是最小成型结构。
 
 <GameScene zoom="4" interactive={true}>
   <ImportStructure src="../scenes/l1_crafting_min.nbt" />
   <IsometricCamera yaw="45" pitch="30" />
 </GameScene>
-
-
-| 项目 | 数值 |
-|------|------|
-| 并行 | **16** |
-| 超频后 | **32** |
 
 ## 部件
 
@@ -47,23 +43,20 @@ item_ids:
   <ItemIcon id="neoecoprototype1201:simplify_fluid_output_hatch" />
 </ItemGrid>
 
-| 部件 | 空闲耗电 |
-|------|----------|
-| 合成主机 | 4 AE/t |
-| F1工作核心 | 4 AE/t |
-| F1并行核心 | 4 AE/t |
-| F1智能样板总线 | 2 AE/t |
-| F1合成子系统散热器 | 4 AE/t |
-| F1合成流体输入仓 | 2 AE/t |
-| F1合成流体输出仓 | 2 AE/t |
-| F1合成子系统接口 | 2 AE/t |
-| F1合成子系统通讯接口 | 2 AE/t |
-| F1合成子系统外壳 | 2 AE/t |
+- **并行核心**：每块基础 **16** 并行，开启网络超频开关后为 **48** 并行（16 + 32）。
+- **满配**：**11 个工作核心 + 22 颗并行核心**，并行池默认 **352**、超频 **1,056**。
+
+> 具体怎么算，参考 [eco 合成系统](neoecoae:neoecoae_intro/crafting_system.md)。
 
 ## 搭建步骤
 
-与eco一致。
+在主机 GUI 的**自动搭建面板**里预览与补齐即可，布局规则与 eco 合成系统一致。通过**合成接口**接入 ME 网络，流体输入/输出仓负责冷却液进出。
 
-## 超频与冷却
+## 合成接口与通讯接口
 
-超频与主动冷却的开关、冷却液等级要求都沿用 eco 那一套，规则看 eco 自己的合成系统页；这一档的两个数是 **16**（不开超频）与 **32**（开超频）。彩蛋部分给予合成主机的**机魂**读它来决定空闲耗电省多少。
+- **<ItemLink id="neoecoprototype1201:simplify_crafting_interface" />（F1 合成子系统接口）**：接入集群的默认接口，本身不打开操作面板。
+- **<ItemLink id="neoecoprototype1201:simplify_crafting_network_interface" />（F1 合成子系统通讯接口）**：带 eco 操作面板，提供样板迁移等功能。
+
+默认的合成接口需要升级替换为通讯接口才可启用样板迁移等功能（用 F1 合成子系统接口 + AE2 终端 + L1 供能接口无序合成）：
+
+<RecipeFor id="neoecoprototype1201:simplify_crafting_network_interface" />

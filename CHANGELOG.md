@@ -12,8 +12,12 @@
 6. 补齐 1.21.1 的零碎数据：两条隐藏成就（`ec9_assembler` 获得 L1-EC9 处理器装配室、`eco_delight` 食用格力特冰淇淋）与中英文案；14 张 `c:` 标签别名（矿石 / 格力特宝石与粉 / 生长族，方块与物品双侧）；`end_cryotheum_ore.png` 与 `grette_crystal.png` 更新到 1.21.1 最终版。
 7. 同步 1.21.1 12-29 的格力特建筑族定稿：补 `#minecraft:walls` / `#minecraft:stairs` / `#minecraft:slabs` 三个原版方块标签（此前缺 `walls` 导致相邻墙连接状态不联动）；六族新增 6 张相位对齐 `_tiled` 贴图，48 个楼梯/墙模型改指连续纹理，并同步 8 张定稿贴图与凿刻块动画贴图。
 8. 修好 ECOP 合成单元成型后的黑色底板：AE2 15.4.10 把自家 crafting unit 注册进 `InitRenderTypes.CUTOUT_BLOCKS`，我们两个自定义单元默认落在 `solid` 层，`simplify_crafting_storage_4m_light.png` 的透明像素（424/512）被当成不透明黑色盖住底板；现显式给两个方块注册 `RenderType.cutout()`。
-9. 同步格力特母岩/芽/粉 8 张贴图的 1.21.1 蓝色板定稿（此前母岩四档仍是旧青绿版），并跟进 1.21.1 的两批配方修改：小宗三族矩阵与外壳改无序、工人核心与 EC9 装配室配方口径、压印器母岩粉彩蛋配方，以及 8 条格力特兼容配方（Mek 粉碎、AE2 晶能粉碎与世界交互、ae2lt 催化器、ae2cs 谐振聚合，均带 `forge:conditional` 门控；本线 `transform` 改用清水冷浴、`resonating_aggregator_factory` 用末地凛冰矿替代本线缺失的天外矿）。AAE 1.20.1 的反应仓配方走 CompoundTag/IngredientStack codec，与 1.21.1 格式不兼容，这两条暂缓。
+9. 同步格力特母岩/芽/粉 8 张贴图的 1.21.1 蓝色板定稿（此前母岩四档仍是旧青绿版），并跟进 1.21.1 的两批配方修改：小宗三族矩阵与外壳改无序、工人核心与 EC9 装配室配方口径、压印器母岩粉彩蛋配方，以及 10 条格力特兼容配方（Mek 粉碎、AE2 晶能粉碎与世界交互、两条 AAE 反应仓、ae2lt 催化器、ae2cs 谐振聚合，均带 `forge:conditional` 门控；本线 `transform` 改用清水冷浴、`resonating_aggregator_factory` 用末地凛冰矿替代本线缺失的天外矿）。两条 AAE 反应仓按 1.20.1 的 `output` CompoundTag（`"#c": "ae2:i"`）+ `fluid` / `input_items` IngredientStack codec 重写，不再照抄 1.21.1 的 `input_fluid`/`output`（那会 NPE 崩 RecipeManager）。
 10. 处理器装配室九宫格改为真实输入槽：放入材料即反查配方自动开工，无需 AE2 样板；每格扣一留一、AE2 供应器推料路径保留，产物默认直接回 AE2 网络（网络收不下时才尝试相邻容器与输出槽，网络恢复后自动排空残留），九宫格数据随 AE2 内部库存 NBT 持久化，重载后自动续跑。删除只读预览槽 `DisplayOnlyGridSlot`，手动模式与 AE2 样板路径以 `getCurrentPattern()` 互斥。
+11. 补齐 5 条缺失的装配室配方：三只玩偶（kouooki / reliqwq / yang120）、雪球转细雪流体、以及 ae2lt 门控的过载处理器；同步补 `c:silicon` 标签（`#forge:silicon`）。过载处理器红石输入改用本线 `c:dusts/redstone` 标签。
+12. 处理器装配室改为独立方块实体，不再继承 AE2 分子装配室：AE2 15.4.10 的 `gridInv` 每格上限为 1，导致九宫格只能放一个；现自持 9 格满栈（每格 64）输入网格、1 格输出与 5/6 格升级，按 1.21.1 口径一次按最少堆叠批量消耗并产出对应份数，产物优先回 AE2 网络，并补产物预览与启动/阻塞日志。
+13. 全量对照 1.21.1 补齐仍可落地的配方与修复：`ae2_cable_interface_to_l1_powered_card` / `_superconductive_card`、`grette_crystal_block` 与 `grette_crystal_from_block`；`l1_energy_cell.json` 的 blockstate 属性从 `level=` 改为 AE2 1.20.1 实际的 `fullness=`（此前五档分档面全部加载失败）；`simplify_source_storage_cell_1m` / `_4m` 的拆解产物改回 `simplify_storage_component_1m` / `_4m`（与合成配方一致，避免免费产出 AE2 组件）；删除 `fumo_doll_kouooki` / `fumo_doll_reliqwq` 两条与 `processor_assembler_*_doll` 完全重复的配方。1.21.1 的三张生长细胞拆解表按本线设计仍不导入，依赖未移植机器/配方的 5 条同样跳过。
+14. 指南改为与 1.21.1 共用一份正文源：新增 `tools/sync_guide.py` 与 `tools/guide_local_ids.json`，从 1.21.1 的 `ae2guide/` 按本线注册内容选择性生成（命名空间与五只物品细胞别名改写；整页剔除无线通讯核心，剔除 ME 箱子、集成工作站升级卡、充能绿晶晶格三节及所有未注册 id 的行；场景经完整 NBT 编解码重写命名空间并校验 palette）。本线独有的 9 页删除，其 98 个注册 id 合入 `index.md` 的 `item_ids`，171/171 个注册 id 仍可在书里点开；现为双语各 8 页 + 4 颗场景，同步幂等。
 
 ## 1.1.4 (2026-12-14)
 

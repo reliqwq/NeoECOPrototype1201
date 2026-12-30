@@ -1,0 +1,42 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "advanced_ae"
+        }
+      ],
+      "recipe": {
+        "type": "advanced_ae:reaction",
+        "energy": 500000,
+        "fluid": {
+          "fluidStack": {
+            "Amount": 500,
+            "FluidName": "neoecoprototype1201:cryotheum_ice_cream"
+          }
+        },
+        "input_items": [
+          {
+            "amount": 32,
+            "ingredient": {
+              "item": "neoecoae:energized_fluix_crystal"
+            }
+          },
+          {
+            "amount": 32,
+            "ingredient": {
+              "tag": "c:dusts/grette"
+            }
+          }
+        ],
+        "output": {
+          "#": 64,
+          "#c": "ae2:i",
+          "id": "neoecoprototype1201:grette_crystal"
+        }
+      }
+    }
+  ]
+}

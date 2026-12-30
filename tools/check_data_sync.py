@@ -421,7 +421,8 @@ def check_recipes():
             for key, member in walk_strings(data):
                 if key in ("type", "tag") or not member.startswith(NS + ":"):
                     continue
-                allowed = FLUID_IDS if key == "fluid" else OURS
+                # AAE's output CompoundTag and our fluid_result both spell a fluid id as "id".
+                allowed = FLUID_IDS if key == "fluid" or (key == "id" and member in FLUID_IDS) else OURS
                 if member not in allowed:
                     problems.append(f"{label}/{name}: {member} is not a registered "
                                     f"{'fluid' if key == 'fluid' else 'item'} on this line"
@@ -641,10 +642,10 @@ def check_l1_energy_cell():
                             " simplify_powered_me_interface ingredient")
     state = json.load(open(os.path.join(BLOCKSTATE_DIR, "l1_energy_cell.json"), encoding="utf-8"))
     variants = state.get("variants", {})
-    if set(variants) != {f"level={i}" for i in range(5)} or any(
-            v["model"] != f"{NS}:block/l1_energy_cell/cell_{i}"
-            for i, v in enumerate(variants.values())):
-        problems.append("blockstates/l1_energy_cell.json: expected five level variants naming our models")
+    if set(variants) != {f"fullness={i}" for i in range(5)} or any(
+            variants[f"fullness={i}"]["model"] != f"{NS}:block/l1_energy_cell/cell_{i}"
+            for i in range(5)):
+        problems.append("blockstates/l1_energy_cell.json: expected five fullness variants naming our models")
     base = json.load(open(os.path.join(MODEL_DIR, "block", "l1_energy_cell", "cell_base.json"),
                           encoding="utf-8"))
     lit = [f for e in base["elements"] for f in e["faces"].values() if "forge_data" in f]
@@ -656,7 +657,7 @@ def check_l1_energy_cell():
     for loc in ("en_us", "zh_cn"):
         if f"block.{NS}.l1_energy_cell" not in LANG_KEYS[loc]:
             problems.append(f"L1 energy cell: {loc} missing block name")
-    print("L1 energy cell: 100,000 AE standalone / 200,000 AE subsystem, 8 recipes and 5 level models"
+    print("L1 energy cell: 100,000 AE standalone / 200,000 AE subsystem, 8 recipes and 5 fullness models"
           " checked")
 
 
@@ -865,17 +866,78 @@ def check_recipe_parity():
         if (entry["conditions"] != [{"type": "forge:mod_loaded", "modid": mod}]
                 or entry["recipe"].get("type") != rtype):
             problems.append(f"recipes/{name}.json: expected {mod} gate and {rtype} serializer")
+    # AAE 1.20.1 uses a CompoundTag output codec ("#c": "ae2:i") plus IngredientStack codecs for
+    # fluid/input_items; copying 1.21.1's input_fluid/output crashes RecipeManager with an NPE.
+    for name, fluid in (("reaction_chamber/grette_crystal_from_cryotheum", "neoecoae:cryotheum_solution"),
+                        ("reaction_chamber/grette_crystal_from_ice_cream", NS + ":cryotheum_ice_cream")):
+        data = recipe(name)
+        entry = data.get("recipes", [{}])[0]
+        body = entry.get("recipe", {})
+        if (data.get("type") != "forge:conditional"
+                or entry.get("conditions") != [{"type": "forge:mod_loaded", "modid": "advanced_ae"}]
+                or body.get("type") != "advanced_ae:reaction"
+                or body.get("energy") != 500000
+                or body.get("fluid") != {"fluidStack": {"Amount": 500, "FluidName": fluid}}
+                or body.get("output") != {"#": 64, "#c": "ae2:i", "id": NS + ":grette_crystal"}
+                or body.get("input_items") != [
+                    {"amount": 32, "ingredient": {"item": "neoecoae:energized_fluix_crystal"}},
+                    {"amount": 32, "ingredient": {"tag": "c:dusts/grette"}}]):
+            problems.append(f"recipes/{name}.json: expected 1.20.1 AAE reaction shape")
     for folder, _, files in os.walk(RECIPE_DIR):
         for name in sorted(f for f in files if f.endswith(".json")):
-            if "advanced_ae:reaction" in open(os.path.join(folder, name), encoding="utf-8").read():
-                problems.append(f"{name}: AAE 1.20.1 uses CompoundTag/IngredientStack codecs, not"
-                                " 1.21.1's input_fluid/output - copying it crashes RecipeManager")
+            data = json.load(open(os.path.join(folder, name), encoding="utf-8"))
+            body = data["recipes"][0]["recipe"] if data.get("type") == "forge:conditional" else data
+            if "input_fluid" in body or (body.get("type") == "advanced_ae:reaction"
+                                         and "#c" not in body.get("output", {})):
+                problems.append(f"{name}: 1.21.1 AAE reaction shape crashes RecipeManager on 1.20.1")
+    assembler_extras = {
+        "processor_assembler_kouooki_doll": {"item": NS + ":fumo_doll_kouooki", "count": 1},
+        "processor_assembler_reliqwq_doll": {"item": NS + ":fumo_doll_reliqwq", "count": 1},
+        "processor_assembler_yang120_doll": {"item": NS + ":fumo_doll_yang120", "count": 1},
+        "processor_assembler_snowballs_to_powder_snow": None,
+    }
+    for name, result in assembler_extras.items():
+        if recipe(name).get("type") != NS + ":processor_assembler" or recipe(name).get("result") != result:
+            problems.append(f"recipes/{name}.json: expected processor_assembler recipe")
+    if recipe("processor_assembler_snowballs_to_powder_snow").get("fluid_result") != {
+            "id": NS + ":powder_snow", "amount": 1000}:
+        problems.append("recipes/processor_assembler_snowballs_to_powder_snow.json: expected 1000 mB powder snow")
+    overload = recipe("processor_assembler_overload_processor")
+    if (overload.get("type") != "forge:conditional"
+            or overload["recipes"][0]["conditions"] != [{"type": "forge:mod_loaded", "modid": "ae2lt"}]
+            or overload["recipes"][0]["recipe"].get("result") != {"item": "ae2lt:overload_processor", "count": 1}):
+        problems.append("recipes/processor_assembler_overload_processor.json: expected ae2lt-gated recipe")
     transform = recipe("transform/grette_crystal_from_dust")
     if (transform.get("type") != "ae2:transform"
             or transform.get("circumstance") != {"type": "fluid", "tag": "minecraft:water"}
             or transform.get("result") != {"count": 2, "item": NS + ":grette_crystal"}):
         problems.append("recipes/transform/grette_crystal_from_dust.json: expected AE2 water transform"
                         " yielding two crystals")
+    # 1.21.1's remaining registered-output recipes, plus the two source-cell disassembly mirrors.
+    for card, cable in (("ae2_cable_interface_to_l1_powered_card", "cable_powered_me_interface"),
+                        ("ae2_cable_interface_to_l1_superconductive_card",
+                         "cable_superconductive_interface")):
+        data = recipe(card)
+        if (data.get("type") != "minecraft:crafting_shapeless"
+                or data.get("ingredients") != [{"item": NS + ":" + cable}, {"tag": "c:ingots"}]
+                or data.get("result") != {"item": NS + ":" + card.replace("cable_", ""),
+                                          "count": 1}):
+            problems.append(f"recipes/{card}.json: expected {cable} + c:ingots -> L1 card")
+    if (recipe("grette_crystal_block").get("pattern") != ["AA", "AA"]
+            or recipe("grette_crystal_block").get("result") != {
+                "item": NS + ":grette_crystal_block", "count": 1}
+            or recipe("grette_crystal_from_block").get("ingredients") != [
+                {"item": NS + ":grette_crystal_block"}]
+            or recipe("grette_crystal_from_block").get("result") != {
+                "item": NS + ":grette_crystal", "count": 4}):
+        problems.append("grette crystal block: expected 4 crystals <-> 1 block")
+    for tier in ("1m", "4m"):
+        dis = os.path.join(DISASSEMBLY_DIR, f"simplify_source_storage_cell_{tier}.json")
+        body = json.load(open(dis, encoding="utf-8"))["recipes"][0]["recipe"]
+        if {"count": 1, "item": NS + f":simplify_storage_component_{tier}"} not in body.get(
+                "cell_disassembly_items", []):
+            problems.append(f"recipes/disassembly/simplify_source_storage_cell_{tier}.json:"
+                            " must return simplify_storage_component_" + tier)
     # Growth-family art was still on the old teal palette while the building family had been synced.
     art = {
         "textures/block/chipped_budding_grette.png":
@@ -902,7 +964,8 @@ def check_recipe_parity():
         if (not os.path.isfile(path)
                 or hashlib.sha256(open(path, "rb").read()).hexdigest() != digest):
             problems.append(f"assets/{rel}: growth-family art is not the 1.21.1 final palette")
-    print(f"recipe parity: 7 adjusted recipes, {len(compat) + 2} grette compat recipes and"
+    print(f"recipe parity: 7 adjusted recipes, {len(compat) + 4} grette compat recipes,"
+          " 5 assembler extras, 4 synced extras, 2 source disassembly mirrors and"
           f" {len(art)} growth-family art files checked")
 
 
@@ -935,9 +998,11 @@ def check_assembler_hand_feed():
         if needle not in be:
             problems.append(f"SimplifyStonecuttingAssemblerBlockEntity: lost {needle}")
     tick_manual = be.split("private TickRateModulation tickManual(")[1].split("public void addAdditionalDrops")[0]
-    if ("insertIntoNetwork(product)" not in tick_manual
-            or tick_manual.find("insertIntoNetwork(product)") > tick_manual.find("wrapExternal(")):
+    if ("insertIntoNetwork(batch)" not in tick_manual
+            or tick_manual.find("insertIntoNetwork(batch)") > tick_manual.find("wrapExternal(")):
         problems.append("tickManual: hand-fed output must enter the AE2 network before trying neighbours")
+    if "manualRuns" not in be or "L1_MAX_RUNS_PER_CYCLE = 4" not in be:
+        problems.append("SimplifyStonecuttingAssemblerBlockEntity: missing 1.21.1 manual batch sizing")
     if "new TickingRequest(1, 1, false)" in be:
         problems.append("SimplifyStonecuttingAssemblerBlockEntity: 1.20.1 TickingRequest needs 4 arguments")
     load_tag = be.split("public void loadTag(CompoundTag tag)")[1].split("@Override")[0]
@@ -1441,13 +1506,14 @@ def check_grette():
                 or data.get("ingredients") != {"middle": {"tag": "forge:gems/grette"}}
                 or data.get("result") != {"item": NS + ":grette_crystal_dust", "count": 1}):
             problems.append("grette: dust recipe must inscribe forge:gems/grette into one dust (1.20.1 item key)")
-    # 24 building blocks also demand their own blockstates/models, 49 crafting/stonecutting recipes,
-    # and no upstream model reference (a blockstate pointing at ae2:quadtz_pillar would pass a
-    # our-namespace-only model check yet draw white AE2 quartz in game).
+    # 24 building blocks also demand their own blockstates/models, 51 crafting/stonecutting recipes
+    # (49 building family + 2 crystal block pack/unpack from 1.21.1), and no upstream model reference
+    # (a blockstate pointing at ae2:quadtz_pillar would pass a our-namespace-only model check yet draw
+    # white AE2 quartz in game).
     building_recipes = [name for name in os.listdir(RECIPE_DIR)
                         if name.startswith("grette_") and name.endswith(".json")]
-    if len(building_recipes) != 49:
-        problems.append(f"grette: expected 49 building recipes, found {len(building_recipes)}")
+    if len(building_recipes) != 51:
+        problems.append(f"grette: expected 51 building recipes, found {len(building_recipes)}")
     for name in building_recipes:
         data = json.load(open(os.path.join(RECIPE_DIR, name), encoding="utf-8"))
         if data.get("type") == "minecraft:stonecutting":
