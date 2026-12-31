@@ -15,6 +15,77 @@ import re
 import struct
 import sys
 
+# Snapshot of the 1.21.1 lines this guard pins the port against. Inlined so CI (which has
+# no sibling checkout of the 1.21.1 repository) can run the same comparison locally does;
+# refresh deliberately, by regenerating from the upstream lang files, never automatically.
+REF_LANG_SNIPPET = {
+    "zh_cn": {
+        "card.neoecoprototype.expansion.crafting_busy": "当前主机存在任务，无法升级",
+        "tooltip.neoecoprototype.singularity_rate": "效率：每 %2$s %1$s",
+        "tooltip.neoecoprototype.singularity_rate_named": "%3$s 效率：每 %2$s %1$s",
+        "tooltip.neoecoprototype.singularity_not_started": "尚未开始计数——装进驱动器才会开始",
+        "tooltip.neoecoprototype.singularity_stock": "自产库存：%2$s × %1$s",
+        "tooltip.neoecoprototype.singularity_total": "累计产出：%2$s × %1$s",
+        "tooltip.neoecoprototype.singularity_elapsed": "累计时长：%1$s",
+        "tooltip.neoecoprototype.singularity_elapsed_ticks": "  合计 %1$s 刻",
+        "tooltip.neoecoprototype.singularity_shift_hint": "  按住 Shift 查看精确刻数",
+        "item.neoecoprototype.pigmee_storage_cell.desc": "可以放入 ME 驱动器\n\n猪咪的肚子空空的\n好像能装很多东西\n“你好，我吃一点”",
+        "item.neoecoprototype.pigmee_storage_matrix_housing.desc": "胆子肥嘟嘟的猪咪",
+        "item.neoecoprototype.simplify_concrete_storage_cell.desc": "压缩艺术，不可拆卸",
+        "item.neoecoprototype.all_items_creative_cell.desc": "仅创造模式。挂在驱动器上时，本模组与 eco 的每一件物品都能无限取出；它不收取任何存入，所以不会把别的矩阵里的东西吸走。",
+        "item.neoecoprototype.pattern_generator.desc": "仅创造模式。右键获得最多 9 张编码样板，覆盖本模组与 eco 的配方；每次都会跳过背包里已有的，重复点击即可集齐整套。",
+        "item.neoecoprototype.simplify_small_bulk_storage_cell.desc": "在工作台与扩展卡合成可升级为 10 类型",
+        "item.neoecoprototype.simplify_storage_component_4m.desc": "是的，我是L4",
+        "item.neoecoprototype.backup_drive.desc": "换下的部分备份在这里，右键可取出",
+        "item.neoecoprototype.migration_drive_creative.desc": "蕴含研究系统的奥秘。",
+        "item.neoecoprototype.not_implemented": "暂未实现",
+        "item.neoecoprototype.fumo_doll_yang120_cpu.desc": "120 MiB 合成存储 · 120 并行",
+        "item.neoecoprototype.simplify_crafting_unit.desc": "每方块提供16条并行线程",
+        "item.neoecoprototype.simplify_stonecutting_assembler.desc": "基础拥有4倍并行（每周期最多执行4份）",
+        "item.neoecoprototype.ec9_processor_assembler.desc": "拥有64并行（默认每周期最多执行64份）",
+        "item.neoecoprototype.simplify_storage_interface.desc": "子系统通讯接口",
+        "item.neoecoprototype.simplify_computation_interface.desc": "子系统通讯接口",
+        "item.neoecoprototype.simplify_crafting_interface.desc": "子系统通讯接口",
+        "item.neoecoprototype.simplify_structure_expansion_card.desc": "用于升级或扩建已成型的多方块主机。\n\n[Shift + 右键]\n- 结构未满：一键扩建至最大长度。\n- 结构已满：自动升档至 L9（需背包材料）。\n\n[升档规则]\n- 旧方块会打包进「备份驱动」（右键可取回）。\n- 新方块材料直接从背包扣除。\n\n[消耗]\n- 成功扩建/升档：消耗此卡，留下一个「空迁移驱动」。\n- 空迁移驱动可合成回本卡（1换1）。\n- 失败（材料不足）：不消耗此卡。",
+        "card.neoecoprototype.expansion.bagged": "换下的部分已备份在这只驱动（%s 项），右键取出",
+        "card.neoecoprototype.expansion.bagged_dropped": "连驱动都放不下：它掉在主机那一格上，不会消失",
+        "card.neoecoprototype.expansion.upgraded": "已就地升到 %1$s：%2$s 格换了档，换下的部分备份在这只驱动里（右键取出），插着的存储矩阵与总线里的样板留在原位，通讯接口信息清空",
+        "card.neoecoprototype.migration.upgraded": "[eco研究系统] 升格协议执行完毕。您的设备已完成重构，数据保护生效中。",
+    },
+    "en_us": {
+        "card.neoecoprototype.expansion.crafting_busy": "This host has a task in progress; upgrade unavailable",
+        "tooltip.neoecoprototype.singularity_rate": "Rate: %1$s per %2$s",
+        "tooltip.neoecoprototype.singularity_rate_named": "%3$s: %1$s per %2$s",
+        "tooltip.neoecoprototype.singularity_not_started": "Not counting yet - mount it in a drive to start",
+        "tooltip.neoecoprototype.singularity_stock": "Grown stock: %2$s × %1$s",
+        "tooltip.neoecoprototype.singularity_total": "Total grown: %2$s × %1$s",
+        "tooltip.neoecoprototype.singularity_elapsed": "Counting for: %1$s",
+        "tooltip.neoecoprototype.singularity_elapsed_ticks": "  %1$s ticks total",
+        "tooltip.neoecoprototype.singularity_shift_hint": "  Hold Shift for the exact tick count",
+        "item.neoecoprototype.pigmee_storage_cell.desc": "Can be placed in an ME Drive\n\nThe pigmee's belly is empty -\nit looks like it could hold anything.\n\"Hi, may I have a bite?\"",
+        "item.neoecoprototype.pigmee_storage_matrix_housing.desc": "A pigmee with a chubby belly",
+        "item.neoecoprototype.simplify_concrete_storage_cell.desc": "Compression art. Cannot be disassembled.",
+        "item.neoecoprototype.all_items_creative_cell.desc": "Creative only. Mounted in a drive, it hands out every item from this mod and eco, without limit. It never stores anything, so nothing is drawn away from your other cells.",
+        "item.neoecoprototype.pattern_generator.desc": "Creative only. Right-click to receive up to 9 encoded patterns for recipes from this mod and eco. Each click skips the patterns you already carry, so repeated clicks collect the full set.",
+        "item.neoecoprototype.simplify_small_bulk_storage_cell.desc": "Craft with the expansion card in a crafting table to upgrade to 10 types",
+        "item.neoecoprototype.simplify_storage_component_4m.desc": "Yes, I am L4",
+        "item.neoecoprototype.backup_drive.desc": "The parts that were swapped out are backed up here - right-click to take them out.",
+        "item.neoecoprototype.migration_drive_creative.desc": "It holds a secret of the research system.",
+        "item.neoecoprototype.not_implemented": "Not implemented yet",
+        "item.neoecoprototype.fumo_doll_yang120_cpu.desc": "120 MiB crafting storage · 120 co-processors",
+        "item.neoecoprototype.simplify_crafting_unit.desc": "16 parallel threads per block",
+        "item.neoecoprototype.simplify_stonecutting_assembler.desc": "4x base parallelism (up to 4 runs per cycle)",
+        "item.neoecoprototype.ec9_processor_assembler.desc": "64 parallelism (up to 64 runs per cycle by default)",
+        "item.neoecoprototype.simplify_storage_interface.desc": "Subsystem Communication Interface",
+        "item.neoecoprototype.simplify_computation_interface.desc": "Subsystem Communication Interface",
+        "item.neoecoprototype.simplify_crafting_interface.desc": "Subsystem Communication Interface",
+        "item.neoecoprototype.simplify_structure_expansion_card.desc": "Upgrade or grow a formed multiblock host.\n\n[Shift + right-click]\n- Not built out: grow it to maximum length in one go.\n- Built out: upgrade to L9 on the spot (bring the parts).\n\n[Upgrade rules]\n- Old blocks go into a backup drive (right-click to take them out).\n- New blocks come straight out of your inventory.\n\n[Cost]\n- A successful grow or upgrade consumes this card and leaves an empty migration drive.\n- The empty drive crafts back into a card (one for one).\n- A refused click does not consume the card.",
+        "card.neoecoprototype.expansion.bagged": "Swapped-out parts backed up in this drive (%s stack(s)) - right-click to take them out",
+        "card.neoecoprototype.expansion.bagged_dropped": "Not even the drive fitted, so it was dropped on the host cell - it will not despawn",
+        "card.neoecoprototype.expansion.upgraded": "Swapped up to %1$s in place: %2$s cell(s) changed tier, the parts that came out are backed up in this drive (right-click to take them out), mounted cells and stored patterns stayed where they were, and the machine interface lost its settings",
+        "card.neoecoprototype.migration.upgraded": "[eco Research System] Ascension protocol complete. Your device has been reconstructed. Data protection is active.",
+    },
+}
 NS = "neoecoprototype1201"
 RES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "main", "resources")
 ADV_DIR = os.path.join(RES, "data", NS, "advancements")
@@ -2256,8 +2327,7 @@ def check_singularity_tooltip():
             "singularity_elapsed_ticks", "singularity_shift_hint")
     for loc in ("en_us", "zh_cn"):
         ours = json.load(open(os.path.join(ASSET_DIR, "lang", loc + ".json"), encoding="utf-8"))
-        ref = json.load(open(os.path.join("F:/neoecoSimplify/src/main/resources/assets/neoecoprototype/lang",
-                                          loc + ".json"), encoding="utf-8"))
+        ref = REF_LANG_SNIPPET[loc]
         for key in keys:
             full = "tooltip." + NS + "." + key
             expected = ref.get("tooltip.neoecoprototype." + key)
@@ -2334,8 +2404,7 @@ def check_tooltip_handler():
     ]
     for loc in ("en_us", "zh_cn"):
         ours = json.load(open(os.path.join(ASSET_DIR, "lang", loc + ".json"), encoding="utf-8"))
-        ref = json.load(open(os.path.join("F:/neoecoSimplify/src/main/resources/assets/neoecoprototype/lang",
-                                          loc + ".json"), encoding="utf-8"))
+        ref = REF_LANG_SNIPPET[loc]
         for key in keys:
             full = key.replace("neoecoprototype.", NS + ".")
             if ours.get(full) != ref.get(key):
@@ -2615,8 +2684,7 @@ def check_cross_tick_migration():
     # the refusal line is the 1.21.1 text verbatim in both languages.
     for loc in ("zh_cn", "en_us"):
         ours = json.load(open(os.path.join(LANG_DIR, loc + ".json"), encoding="utf-8"))
-        ref = json.load(open(os.path.join("F:/neoecoSimplify/src/main/resources/assets/neoecoprototype/lang",
-                                          loc + ".json"), encoding="utf-8"))
+        ref = REF_LANG_SNIPPET[loc]
         key = "card." + NS + ".expansion.crafting_busy"
         if ours.get(key) != ref.get("card.neoecoprototype.expansion.crafting_busy"):
             problems.append(f"{loc}: {key} differs from 1.21.1")
