@@ -29,6 +29,7 @@ item_ids:
   - neoecoprototype1201:grette_crystal_stairs
   - neoecoprototype1201:grette_crystal_wall
   - neoecoprototype1201:large_grette_bud
+  - neoecoprototype1201:lightning_self_supply_matrix
   - neoecoprototype1201:medium_grette_bud
   - neoecoprototype1201:meteorite_dissociator
   - neoecoprototype1201:nether_cryotheum_ore

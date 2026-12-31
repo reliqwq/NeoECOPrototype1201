@@ -461,6 +461,9 @@ public final class Prototype1201 {
         for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) {
             cn.dancingsnow.neoecoprototype1201.items.MigrationManager.tick(level);
         }
+        // The lightning self-supply matrix's refill clock: one shared counter, budgets topped up
+        // every 600 ticks regardless of how many dimensions hold live cells.
+        cn.dancingsnow.neoecoprototype1201.items.LightningSelfSupplyCells.onServerTick();
     }
 
     private static void levelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {

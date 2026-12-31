@@ -9,6 +9,7 @@ item_ids:
   - neoecoprototype1201:simplify_pattern_provider
   - neoecoprototype1201:ec9_processor_assembler
   - neoecoprototype1201:processor_assembly_workstation_card
+  - neoecoprototype1201:charged_green_crystal_matrix
   - neoecoprototype1201:simplify_green_crystal_matrix
 ---
 

@@ -191,6 +191,9 @@
 38. 移植 1.21.1 的**无线链路卡 + WirelessLinks 核心**（`cedddbd05`~`73f08f4dd` 的无频道计价版）：链路卡连接/断开双模式（Shift+滚轮切换，1.20.1 用堆栈 tag 与 `CustomModelData` 替代 DataComponents）、标记-连线-拆链、控制器点击抬 AE2 通道档位、放置设备自动连线、40 tick 唤醒爆发与 100 tick 慢扫重建、按 AE/t 计费与饥饿/落点满载两道闸，全部与上游逐行对应；存储从 NeoForge level attachment 改为每维度 `SavedData`。**子系统频道模块与通讯核心未移植**（LDLib2 面板在 1.20.1 不存在），相应加成分支剥离，配方里的模块格用 `ae2:wireless_booster` 替代并注明；config 新增 `wireless_links` 五项。CI 的「自有资产不得引用 `neoecoae:`」规则按 AGENTS §4.5 的工作站卡决定加两处窄豁免（atlases palette 与 workstation 模型）——`5e09d8b` 起 CI 连续失败即此因。
 
 
+39. 移植 1.21.1 的**充能绿晶晶格与闪电自供矩阵**（`4070c5a36`、`7f23efad6` 及 ae2lt 联动）：充能绿晶晶格 Shift 右键放电——按 config 十分比直接扣血或召唤雷电（雷电伤害置 0、一半带 ae2lt 的 `ae2lt.natural_weather_lightning` NBT 标记，闪电科技收集器可收，自然雷赠 1 过载水晶粉），首次被雷击授予隐藏的「盈能玩家」挑战成就；闪电自供矩阵继承 eco 无限资源单元，改为两条独立有限预算（高压 120 / 超高压 4，600 tick 补充，1.20.1 用堆栈 NBT 替代 DataComponents），配方走 ae2lt 天穹转化（`forge:conditional` 门控）。ae2lt 2.1.4-forge.1.20.1 以 compileOnly 接入编译类路径（flatDir 拷贝任务同 EMI），mods.toml 可选依赖 `[2.1.4,)`；Forge 无 null supplier，注册恒在、无 ae2lt 时构造惰性替身物品，创造栏与展示层按 `ae2ltLoaded()` 门控。config 新增 `lightning_matrix` 两项与 `charged_green_crystal_matrix` 一项。守卫新增 `check_lightning_family()`（控制组改 NBT 键精确红 1 句）。
+
+
 ### 依赖
 
 硬依赖：AE2 `[15.4.10,)`、Neo ECO AE Extension `[20.5.10,)`、Minecraft 1.20.1；Forge 实际从 47.4.10 起。GuideME 与 LDLib v1 由 eco 带进来。可选：MEGA Cells、AE2 OmniCells、Ars Energistique（+ Ars Nouveau）、Applied Mekanistics（+ Mekanism）、Applied Flux（+ Glodium）、KubeJS、JEI、Jade。

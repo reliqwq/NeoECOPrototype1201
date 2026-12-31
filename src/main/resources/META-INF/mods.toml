@@ -43,3 +43,13 @@ description = "L1 early-game tier for Neo ECO AE Extension, on Minecraft 1.20.1:
     versionRange = "[20.5.11,)"
     ordering = "AFTER"
     side = "BOTH"
+
+# The ae2lt lightning family (the charged lattice's bolt tag, the self-supply matrix's keys) is an
+# optional crossover: the items register on every line, but the matrix constructs its AEKeys only
+# when the addon is present, and the bolt branch talks to ae2lt through a plain NBT key.
+[[dependencies.neoecoprototype1201]]
+    modId = "ae2lt"
+    mandatory = false
+    versionRange = "[2.1.4,)"
+    ordering = "AFTER"
+    side = "BOTH"

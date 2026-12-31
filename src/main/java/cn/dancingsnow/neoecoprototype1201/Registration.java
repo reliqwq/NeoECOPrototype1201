@@ -219,6 +219,47 @@ public final class Registration {
     }
 
     /**
+     * Whether the ae2lt lightning family may build real matrices. The charged green crystal lattice
+     * itself references no ae2lt type at registration time and stays permanent; the self-supply matrix
+     * resolves ae2lt's AEKeys in its constructor, so its supplier swaps in a plain item when the addon
+     * is absent (Forge's registry rejects a null registration value). Null-safe: plain tool runs have
+     * no ModList at all.
+     */
+    public static boolean ae2ltLoaded() {
+        net.minecraftforge.fml.ModList list = net.minecraftforge.fml.ModList.get();
+        return list != null && list.isLoaded("ae2lt");
+    }
+
+    /** The discharged half of the green crystal pair; its bolt branch talks to ae2lt only by NBT key. */
+    public static final RegistryObject<cn.dancingsnow.neoecoprototype1201.items.ChargedGreenCrystalMatrixItem>
+            CHARGED_GREEN_CRYSTAL_MATRIX =
+            ITEMS.register("charged_green_crystal_matrix",
+                    () -> new cn.dancingsnow.neoecoprototype1201.items.ChargedGreenCrystalMatrixItem(
+                            new Item.Properties().stacksTo(16)));
+
+    /**
+     * AE2LT's two lightning keys on a timed budget. The class's constructor resolves
+     * {@code LightningKey.HIGH_VOLTAGE} through {@code LightningKeys}, which only dereferences the ae2lt
+     * classes after the caller checked {@link #ae2ltLoaded()} - the ternary below is that check, so a
+     * pack without ae2lt constructs a plain inert item and never touches the addon's classes.
+     */
+    /**
+     * AE2LT's two lightning keys on a timed budget. The class's constructor resolves
+     * {@code LightningKey.HIGH_VOLTAGE} through {@code LightningKeys}, which only dereferences the ae2lt
+     * classes after the caller checked {@link #ae2ltLoaded()} - the ternary below is that check, so a
+     * pack without ae2lt constructs a plain inert item and never touches the addon's classes. The
+     * inert stand-in is deliberate: Forge's registry rejects a null registration value, so the 1.21.1
+     * shape of a null supplier is not portable to this line.
+     */
+    public static final RegistryObject<Item> LIGHTNING_SELF_SUPPLY_MATRIX =
+            ITEMS.register("lightning_self_supply_matrix",
+                    () -> ae2ltLoaded()
+                            ? new cn.dancingsnow.neoecoprototype1201.items.LightningSelfSupplyCellItem(
+                                    new Item.Properties().stacksTo(1), SimplifyTier.L1,
+                                    () -> ecoCellType("items"))
+                            : new Item(new Item.Properties().stacksTo(1)));
+
+    /**
      * A 2,560-byte item cell on the same panel row as the rest of the item family. Since the 1.21.1
      * crossover it is the one L1 cell allowed into AE2's native ME drive (its class opts out of eco's
      * native-storage restriction and paints its label pink).
@@ -595,6 +636,14 @@ public final class Registration {
                         // setup without hand-encoding hundreds of patterns.
                         output.accept(ALL_ITEMS_CREATIVE_CELL.get());
                         output.accept(PATTERN_GENERATOR.get());
+                        // The green crystal pair: the plain matrix sits with the machine chips; the
+                        // charged lattice always shows (it references no ae2lt type), the self-supply
+                        // matrix only when ae2lt actually provides its lightning keys.
+                        output.accept(GREEN_CRYSTAL_MATRIX.get());
+                        output.accept(CHARGED_GREEN_CRYSTAL_MATRIX.get());
+                        if (ae2ltLoaded()) {
+                            output.accept(LIGHTNING_SELF_SUPPLY_MATRIX.get());
+                        }
                         output.accept(SIMPLIFY_COMPUTATION_CELL_1M.get());
                         output.accept(ENERGIZED_COMPUTATION_CELL_4M.get());
                         output.accept(CABLE_PATTERN_PROVIDER.get());

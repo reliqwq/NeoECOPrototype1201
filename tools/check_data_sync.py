@@ -2508,6 +2508,72 @@ def check_wireless_link():
     print(f"wireless link core and {len(card_lang)} language lines checked")
 
 
+def check_lightning_family():
+    """The charged green crystal lattice and the ae2lt lightning self-supply matrix. 1.20.1 has no
+    data components (the two lightning budgets ride the cell stack's NBT) and no null-supplier
+    registration (an inert stand-in item constructs when ae2lt is absent), and the ae2lt classes are
+    named only inside method bodies behind ModList.isLoaded("ae2lt") per AGENTS §2."""
+    keys = java_without_comments(open(os.path.join(JAVA_DIR, "integration", "lightning",
+                                                  "LightningKeys.java"),
+                                      encoding="utf-8").read())
+    for token in ("com.moakiee.ae2lt.me.key.LightningKey.HIGH_VOLTAGE",
+                  "com.moakiee.ae2lt.me.key.LightningKey.EXTREME_HIGH_VOLTAGE",
+                  "ModList.get().isLoaded(\"ae2lt\")"):
+        if token not in keys:
+            problems.append(f"LightningKeys: missing {token}")
+    cells = java_without_comments(open(os.path.join(JAVA_DIR, "items", "LightningSelfSupplyCell.java"),
+                                       encoding="utf-8").read())
+    for token in ("saturatingAdd", "neoecoae$visitExactAmounts",
+                  "Budget.load", "neoecoprototype1201:lightning_budget",
+                  "LightningSelfSupplyCells.register"):
+        if token not in cells:
+            problems.append(f"LightningSelfSupplyCell: missing {token}")
+    clock = java_without_comments(open(os.path.join(JAVA_DIR, "items", "LightningSelfSupplyCells.java"),
+                                       encoding="utf-8").read())
+    if "REFILL_TICKS = 600" not in clock or "onServerTick" not in clock:
+        problems.append("LightningSelfSupplyCells: refill clock lost its 600-tick pass")
+    charged = java_without_comments(open(os.path.join(JAVA_DIR, "items",
+                                                      "ChargedGreenCrystalMatrixItem.java"),
+                                         encoding="utf-8").read())
+    for token in ("ae2lt.natural_weather_lightning", "DISCHARGE_DAMAGE = 5.0F", "setDamage(0.0F",
+                  "getPersistentData", "awardEnergizedPlayerAdvancement", "grantNaturalOverloadDust",
+                  "dischargeInjuryChance"):
+        if token not in charged:
+            problems.append(f"ChargedGreenCrystalMatrixItem: missing {token}")
+    reg = java_without_comments(open(os.path.join(JAVA_DIR, "Registration.java"),
+                                     encoding="utf-8").read())
+    for token in ("ae2ltLoaded()", "LIGHTNING_SELF_SUPPLY_MATRIX", "CHARGED_GREEN_CRYSTAL_MATRIX"):
+        if token not in reg:
+            problems.append(f"Registration: missing {token}")
+    config = java_without_comments(open(os.path.join(JAVA_DIR, "config",
+                                                     "NeoECOPrototypeServerConfig.java"),
+                                        encoding="utf-8").read())
+    for token in ("LIGHTNING_HIGH_VOLTAGE_PER_BATCH", "LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH",
+                  "DISCHARGE_INJURY_CHANCE", "lightningHighVoltagePerBatch"):
+        if token not in config:
+            problems.append(f"config: missing {token}")
+    for loc in ("en_us", "zh_cn"):
+        ours = json.load(open(os.path.join(ASSET_DIR, "lang", loc + ".json"), encoding="utf-8"))
+        for key in ("item." + NS + ".charged_green_crystal_matrix",
+                    "item." + NS + ".lightning_self_supply_matrix",
+                    "tooltip." + NS + ".charged_green_crystal_matrix",
+                    "tooltip." + NS + ".charged_green_crystal_matrix.chance",
+                    "tooltip." + NS + ".lightning_matrix.contents",
+                    "tooltip." + NS + ".lightning_matrix.rate",
+                    "tooltip." + NS + ".lightning_matrix.sink",
+                    "advancement." + NS + ".energized_player.title",
+                    "advancement." + NS + ".energized_player.description"):
+            if key not in ours:
+                problems.append(f"{loc}: lightning family asks for missing {key}")
+    recipe = json.load(open(os.path.join(RES, "data", NS, "recipes",
+                                         "lightning_self_supply_matrix.json"), encoding="utf-8"))
+    wrapped = recipe.get("recipes", [{}])[0]
+    conds = wrapped.get("conditions", [])
+    if not any(c.get("modid") == "ae2lt" for c in conds if isinstance(c, dict)):
+        problems.append("lightning_self_supply_matrix recipe: missing the forge:mod_loaded ae2lt gate")
+    print("lightning family: charged lattice, self-supply budget and the ae2lt gate checked")
+
+
 def check_aluminum_armor():
     """The aluminium/alloy armour sets ported from 1.21.1's d9f1c450d. 1.20.1 has no armour-material
     registry, so the material is an anonymous interface impl whose getName() feeds Forge's default
@@ -2912,6 +2978,7 @@ def main():
     check_cross_tick_migration()
     check_aluminum_armor()
     check_wireless_link()
+    check_lightning_family()
     check_pigmee_crossover()
     check_screen_styles()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))

@@ -41,6 +41,11 @@ public final class NeoECOPrototypeServerConfig {
     public static final ForgeConfigSpec.BooleanValue WIRELESS_ALLOW_CROSS_DIMENSION;
     public static final ForgeConfigSpec.DoubleValue WIRELESS_AE_PER_LINK_PER_TICK;
 
+    public static final ForgeConfigSpec.LongValue LIGHTNING_HIGH_VOLTAGE_PER_BATCH;
+    public static final ForgeConfigSpec.LongValue LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH;
+    public static final int DISCHARGE_INJURY_CHANCE_DEFAULT = 8;
+    public static final ForgeConfigSpec.IntValue DISCHARGE_INJURY_CHANCE;
+
     static {
         var builder = new ForgeConfigSpec.Builder();
         builder.push("cryotheum_ore");
@@ -171,6 +176,24 @@ public final class NeoECOPrototypeServerConfig {
                         "每次扫描实时扣费；付不起的网络链路保留，但会停机。")
                 .defineInRange("wireless_ae_per_link_per_tick", 50.0D, 0.0D, 16384.0D);
         builder.pop();
+        builder.push("lightning_matrix");
+        LIGHTNING_HIGH_VOLTAGE_PER_BATCH = builder
+                .comment("High-voltage lightning added to the self-supply matrix per refill.",
+                        "每次补充进闪电自产矩阵的高压闪电数量。")
+                .defineInRange("high_voltage_per_batch", 120L, 1L, CELL_AMOUNT_PER_BATCH_MAX);
+        LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH = builder
+                .comment("Extreme-high-voltage lightning added per refill. Much rarer than high voltage.",
+                        "每次补充进闪电自产矩阵的超高压闪电数量，远比高压稀有。")
+                .defineInRange("extreme_high_voltage_per_batch", 4L, 1L, CELL_AMOUNT_PER_BATCH_MAX);
+        builder.pop();
+        builder.push("charged_green_crystal_matrix");
+        DISCHARGE_INJURY_CHANCE = builder
+                .comment("How a charged lattice's discharge hurts, in tenths: 0 always summons a bolt,",
+                        "10 always hurts directly, anything between rolls per discharge.",
+                        "充能绿晶晶格放电的伤害方式（十分比）：0 = 必定召唤雷电，",
+                        "10 = 必定直接扣血，中间值按次掷骰。")
+                .defineInRange("discharge_injury_chance", DISCHARGE_INJURY_CHANCE_DEFAULT, 0, 10);
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -212,5 +235,22 @@ public final class NeoECOPrototypeServerConfig {
     public static boolean isProcessorRecipeDisabled(net.minecraft.world.item.Item output) {
         ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(output);
         return id != null && DISABLED_PROCESSOR_RECIPES.get().contains(id.toString());
+    }
+
+    /** High-voltage batch, floored at one and live-read like the other matrices. */
+    public static long lightningHighVoltagePerBatch() {
+        return Math.min(CELL_AMOUNT_PER_BATCH_MAX,
+                Math.max(1L, LIGHTNING_HIGH_VOLTAGE_PER_BATCH.get()));
+    }
+
+    /** Extreme-high-voltage batch, independently tunable from the high-voltage one. */
+    public static long lightningExtremeHighVoltagePerBatch() {
+        return Math.min(CELL_AMOUNT_PER_BATCH_MAX,
+                Math.max(1L, LIGHTNING_EXTREME_HIGH_VOLTAGE_PER_BATCH.get()));
+    }
+
+    /** Injury chance in tenths, clamped so a hand-edited file cannot go outside 0..10. */
+    public static int dischargeInjuryChance() {
+        return Math.max(0, Math.min(10, DISCHARGE_INJURY_CHANCE.get()));
     }
 }

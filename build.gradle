@@ -230,6 +230,10 @@ dependencies {
     compileOnly fg.deobf("local:emi:1.1.24")
     runtimeOnly fg.deobf("local:emi:1.1.24")
 
+    // AE2LT (lightning): compileOnly, same reasoning as EMI. LightningKeys names its AEKey constants
+    // inside method bodies behind ModList.isLoaded("ae2lt"); the flatDir copy above feeds javac.
+    compileOnly fg.deobf("local:ae2lt-forge-1.20.1:2.1.4")
+
     // KubeJS: compileOnly against the newest 1.20.1 forge build (Modrinth umyGl7zF version hVR2xUSr,
     // sha1 8b0cc9797d4ed00fd2d1002d58960af8b32012ae; the jar itself lives in libs/, which is
     // gitignored). The plugin class is referenced only by our own kubejs.plugins.txt, which KubeJS
@@ -268,9 +272,19 @@ tasks.register('prepareEmiReference', Copy) {
     rename { 'emi-1.1.24.jar' }
 }
 
+// AE2 Lightning Tech 2.1.4's forge 1.20.1 build (Modrinth ArHeh5Fz, version RoG4v66B): the compile
+// classpath for LightningKeys' two AEKey constants. compileOnly only - the dev runtime stays on the
+// pack floor without thunderbolt, and the self-supply matrix constructs an inert stand-in item there.
+tasks.register('prepareAe2ltReference', Copy) {
+    from('参考模组/ae2lt-forge-1.20.1-2.1.4.jar')
+    into layout.buildDirectory.dir('reference-mods')
+    rename { 'ae2lt-forge-1.20.1-2.1.4.jar' }
+}
+
 tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'compileJava' }.configureEach {
     dependsOn tasks.named('prepareGeckoLibReference')
     dependsOn tasks.named('prepareEmiReference')
+    dependsOn tasks.named('prepareAe2ltReference')
 }
 
 jar {
