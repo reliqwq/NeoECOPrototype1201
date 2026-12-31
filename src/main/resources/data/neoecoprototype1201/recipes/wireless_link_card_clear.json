@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "neoecoprototype1201:wireless_link_card" }
+  ],
+  "result": {
+    "count": 1,
+    "item": "neoecoprototype1201:wireless_link_card"
+  }
+}

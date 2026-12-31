@@ -83,6 +83,7 @@ item_ids:
   - neoecoprototype1201:simplify_work_order_upgrade_crafting_l9
   - neoecoprototype1201:simplify_work_order_upgrade_storage_l9
   - neoecoprototype1201:small_grette_bud
+  - neoecoprototype1201:wireless_link_card
 navigation:
   title: Neo ECO Prototype
   position: 200

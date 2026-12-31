@@ -2361,6 +2361,84 @@ def check_tooltip_handler():
     print(f"ItemTooltipEvent description handler and {len(keys)} language lines checked")
 
 
+def check_wireless_link():
+    """The wireless link card + WirelessLinks core ported from 1.21.1, with the 1.20.1 substitutions:
+    level SavedData instead of a NeoForge attachment, stack tag instead of DataComponents, and the
+    subsystem-channel-module / communication-core branches stripped (their LDLib2 panel does not exist
+    on 1.20.1). The card must keep every AE2 bookkeeping gate the upstream class was built around."""
+    links = java_without_comments(open(os.path.join(JAVA_DIR, "event", "WirelessLinks.java"),
+                                       encoding="utf-8").read())
+    for token in ("SWEEP_TICKS = 100", "REBUILD_COOLDOWN_TICKS = 100", "MAX_REBUILD_ATTEMPTS = 5",
+                  "WAKE_BURST_TICKS = 20", "MERGE_VERIFY_TICKS = 4",
+                  "GridHelper.createConnection", "connection.isInWorld()", "held.destroy()",
+                  "setForcedChannelMode", "getAdHocNetworkChannels", "ControllerBlockEntity",
+                  "IGridConnectedBlockEntity", "extractAEPower", "SavedData", "computeIfAbsent",
+                  "chunkIsHere", "getChunkNow", "ServerTaskUtil.executeIfServerRunning",
+                  "starvationRisk", "fullLanding", "verifyUntil", "urgentUntil",
+                  "physicallyWiredTogether", "isController"):
+        if token not in links:
+            problems.append(f"WirelessLinks: missing {token}")
+    # The module/tower family is deliberately absent; its BE classes must not be referenced either.
+    for forbidden in ("WirelessChannelModuleBlockEntity", "CommunicationCoreBlockEntity"):
+        if forbidden in links:
+            problems.append(f"WirelessLinks: references unported family class {forbidden}")
+    card = java_without_comments(open(os.path.join(JAVA_DIR, "items", "WirelessLinkCardItem.java"),
+                                      encoding="utf-8").read())
+    for token in ("linkCardEndpoint", "linkCardMode", "MODE_DISCONNECT", "CustomModelData",
+                  "uniqueMarkedCard", "stillMarkedOnPlayer", "toggleMode", "bindReply",
+                  "raiseModeReply", "endpointIsGone", "readGroup"):
+        if token not in card:
+            problems.append(f"WirelessLinkCardItem: missing {token}")
+    config = java_without_comments(open(os.path.join(JAVA_DIR, "config",
+                                                     "NeoECOPrototypeServerConfig.java"),
+                                        encoding="utf-8").read())
+    for token in ("WIRELESS_LINKS", "WIRELESS_MAX_LINKS_PER_DEVICE", "WIRELESS_MAX_RANGE_BLOCKS",
+                  "WIRELESS_ALLOW_CROSS_DIMENSION", "WIRELESS_AE_PER_LINK_PER_TICK"):
+        if token not in config:
+            problems.append(f"config: missing {token}")
+    main = java_without_comments(open(os.path.join(JAVA_DIR, "Prototype1201.java"),
+                                      encoding="utf-8").read())
+    for token in ("WirelessLinks.processAutoConnect", "WirelessLinks.sweep",
+                  "WirelessLinks.wakeChunk", "WirelessLinks.noteBlockBroken",
+                  "WirelessLinks.queueAutoConnect", "ChunkEvent.Load",
+                  "BlockEvent.BreakEvent", "BlockEvent.EntityPlaceEvent"):
+        if token not in main:
+            problems.append(f"Prototype1201: missing wireless hook {token}")
+    card_lang = [
+        "item." + NS + ".wireless_link_card",
+        "item." + NS + ".wireless_link_card.tooltip",
+        "item." + NS + ".wireless_link_card.mode",
+        "item." + NS + ".wireless_link_card.holds",
+        "item." + NS + ".wireless_link_card.disabled",
+        "item." + NS + ".wireless_link_card.balance_none",
+        "gui." + NS + ".wireless_link.mode_connect",
+        "gui." + NS + ".wireless_link.mode_disconnect",
+        "gui." + NS + ".wireless_link.link_failed",
+        "gui." + NS + ".wireless_link.channels",
+        "gui." + NS + ".wireless_link.channels_none",
+        "gui." + NS + ".wireless_link.dropped",
+        "gui." + NS + ".wireless_link.carries_none",
+    ]
+    for loc in ("en_us", "zh_cn"):
+        ours = json.load(open(os.path.join(ASSET_DIR, "lang", loc + ".json"), encoding="utf-8"))
+        for key in card_lang:
+            if key not in ours:
+                problems.append(f"{loc}: wireless card asks for missing {key}")
+    # The unported module ingredient was substituted, not dropped: the recipe must keep five ingredients
+    # and the AE2 wireless booster must stand in the module's slot.
+    recipe = json.load(open(os.path.join(RES, "data", NS, "recipes", "wireless_link_card.json"),
+                            encoding="utf-8"))
+    keys = sorted(recipe.get("key", {}))
+    if keys != ["A", "B", "C", "D", "E"]:
+        problems.append("wireless_link_card recipe: expected the A..E key set")
+    elif recipe["key"]["D"]["item"] != "ae2:wireless_booster":
+        problems.append("wireless_link_card recipe: slot D must hold the ae2:wireless_booster"
+                        " substitute for the unported subsystem channel module")
+    elif recipe["result"].get("item") != NS + ":wireless_link_card":
+        problems.append("wireless_link_card recipe: 1.20.1 expects result.item")
+    print(f"wireless link core and {len(card_lang)} language lines checked")
+
+
 def check_aluminum_armor():
     """The aluminium/alloy armour sets ported from 1.21.1's d9f1c450d. 1.20.1 has no armour-material
     registry, so the material is an anonymous interface impl whose getName() feeds Forge's default
@@ -2765,6 +2843,7 @@ def main():
     check_tooltip_handler()
     check_cross_tick_migration()
     check_aluminum_armor()
+    check_wireless_link()
     check_pigmee_crossover()
     check_screen_styles()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))

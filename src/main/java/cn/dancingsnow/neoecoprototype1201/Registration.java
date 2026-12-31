@@ -5,6 +5,7 @@ import cn.dancingsnow.neoecoae.all.NERegistries;
 import cn.dancingsnow.neoecoae.api.storage.ECOCellType;
 import cn.dancingsnow.neoecoprototype1201.api.SimplifyTier;
 import cn.dancingsnow.neoecoprototype1201.items.SimplifySingularityCellItem;
+import cn.dancingsnow.neoecoprototype1201.items.WirelessLinkCardItem;
 import cn.dancingsnow.neoecoprototype1201.items.BackupDriveItem;
 import cn.dancingsnow.neoecoprototype1201.items.Ae2ToL1UpgradeCardItem;
 import cn.dancingsnow.neoecoprototype1201.registration.ModBlockEntities;
@@ -530,6 +531,11 @@ public final class Registration {
             ITEMS.register("processor_assembly_workstation_card",
                     () -> new Item(new Item.Properties().stacksTo(1)));
 
+    /** The wireless link card: mark one device, tap a second, and the two networks join without a cable. */
+    public static final RegistryObject<WirelessLinkCardItem> WIRELESS_LINK_CARD =
+            ITEMS.register("wireless_link_card",
+                    () -> new WirelessLinkCardItem(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<SimplifyMigrationDriveItem> MIGRATION_DRIVE_CREATIVE =
             ITEMS.register("migration_drive_creative",
                     () -> new SimplifyMigrationDriveItem(new Item.Properties().stacksTo(16),
@@ -563,6 +569,7 @@ public final class Registration {
                         SOURCE_TAB_ITEMS.forEach(item -> output.accept(item.get()));
                         output.accept(SIMPLIFY_STRUCTURE_EXPANSION_CARD.get());
                         output.accept(PROCESSOR_ASSEMBLY_WORKSTATION_CARD.get());
+                        output.accept(WIRELESS_LINK_CARD.get());
                         output.accept(BACKUP_DRIVE.get());
                         // --- Aluminum and aluminum-alloy armor --------------------------------------
                         output.accept(ALUMINUM_HELMET.get());

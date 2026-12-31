@@ -188,6 +188,9 @@
 37. 补漏「寒星掠影」成就（`meteorite_sighting`，1.21.1 `a54e0a443`）：此前只移植了 `MeteoriteColdField` 的授予代码与双语 lang，成就 JSON 本体缺失，授予因 holder 为 null 静默空转；补 `advancements/meteorite_sighting.json`（1.20.1 用 `display.icon.item` 与复数目录），守卫旧检查误用 1.21.1 单数路径且 `if sighting` 让缺失静默通过，改为缺失必红。
 
 
+38. 移植 1.21.1 的**无线链路卡 + WirelessLinks 核心**（`cedddbd05`~`73f08f4dd` 的无频道计价版）：链路卡连接/断开双模式（Shift+滚轮切换，1.20.1 用堆栈 tag 与 `CustomModelData` 替代 DataComponents）、标记-连线-拆链、控制器点击抬 AE2 通道档位、放置设备自动连线、40 tick 唤醒爆发与 100 tick 慢扫重建、按 AE/t 计费与饥饿/落点满载两道闸，全部与上游逐行对应；存储从 NeoForge level attachment 改为每维度 `SavedData`。**子系统频道模块与通讯核心未移植**（LDLib2 面板在 1.20.1 不存在），相应加成分支剥离，配方里的模块格用 `ae2:wireless_booster` 替代并注明；config 新增 `wireless_links` 五项。CI 的「自有资产不得引用 `neoecoae:`」规则按 AGENTS §4.5 的工作站卡决定加两处窄豁免（atlases palette 与 workstation 模型）——`5e09d8b` 起 CI 连续失败即此因。
+
+
 ### 依赖
 
 硬依赖：AE2 `[15.4.10,)`、Neo ECO AE Extension `[20.5.10,)`、Minecraft 1.20.1；Forge 实际从 47.4.10 起。GuideME 与 LDLib v1 由 eco 带进来。可选：MEGA Cells、AE2 OmniCells、Ars Energistique（+ Ars Nouveau）、Applied Mekanistics（+ Mekanism）、Applied Flux（+ Glodium）、KubeJS、JEI、Jade。

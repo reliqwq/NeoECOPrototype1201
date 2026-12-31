@@ -1,0 +1,417 @@
+package cn.dancingsnow.neoecoprototype1201.items;
+
+import cn.dancingsnow.neoecoprototype1201.Prototype1201;
+import cn.dancingsnow.neoecoprototype1201.config.NeoECOPrototypeServerConfig;
+import cn.dancingsnow.neoecoprototype1201.event.WirelessLinks;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+
+import java.util.List;
+import javax.annotation.Nullable;
+
+/**
+ * Joins two network devices that are nowhere near each other, without a cable between them.
+ *
+ * <p>Shift+right-click on a device performs the card's current mode: connecting (mark, join, raise a
+ * controller's channel mode) or disconnecting (take every wireless link off that device). Shift+scroll
+ * switches the mode; plain right-click in the air reads the remaining channels. That is also why the
+ * dedicated disconnect card no longer exists - the mode is one more state on the same stack.</p>
+ *
+ * <p>The card is only the carrier. Once an edge exists the pair lives on the level ({@link WirelessLinks}),
+ * so losing the card costs a finished link nothing.</p>
+ *
+ * <p>Ported from the 1.21.1 line: the mark, the mode and the group ride the stack tag there through
+ * {@code DataComponents.CUSTOM_DATA} and the artwork switches through {@code CUSTOM_MODEL_DATA}. 1.20.1 has
+ * no data components, so the same fields ride the stack tag and the artwork switch is the tag's
+ * {@code CustomModelData} int - the item model override predicate reads the same number either way.</p>
+ */
+public class WirelessLinkCardItem extends Item {
+
+    private static final String TAG_ENDPOINT = "linkCardEndpoint";
+    private static final String TAG_GROUP = "linkCardGroup";
+    private static final String TAG_MODE = "linkCardMode";
+    private static final String MODE_CONNECT = "connect";
+    private static final String MODE_DISCONNECT = "disconnect";
+    private static final String TAG_DIM = "dim";
+    private static final String TAG_POS = "pos";
+
+    public WirelessLinkCardItem(Properties properties) {
+        super(properties);
+    }
+
+    private static boolean wirelessLinksEnabled() {
+        return NeoECOPrototypeServerConfig.WIRELESS_LINKS.get();
+    }
+
+    /** The one line that explains a dead card when the server config switch is off. */
+    public static Component disabledComponent() {
+        return Component.translatable("item.neoecoprototype1201.wireless_link_card.disabled");
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        if (!wirelessLinksEnabled()) {
+            // Switched off for this release: answer PASS rather than consume, so the device under the cursor
+            // behaves exactly as it would with any other item in hand and no half-gesture is left recorded.
+            // A deliberate shift-gesture still gets the reason printed, otherwise a dead card looks broken.
+            if (player != null && player.isShiftKeyDown()) {
+                player.sendSystemMessage(disabledComponent());
+            }
+            return InteractionResult.PASS;
+        }
+        Level level = context.getLevel();
+        if (!(level instanceof ServerLevel serverLevel) || player == null) {
+            // The client has nothing to predict: the card's contents change on the server and sync back.
+            return InteractionResult.PASS;
+        }
+        ItemStack card = context.getItemInHand();
+        GlobalPos clicked = GlobalPos.of(level.dimension(), context.getClickedPos());
+        if (!player.isShiftKeyDown()) {
+            // A plain right-click belongs to the block under the cursor; only the sneak gesture reaches
+            // the card's own mode without opening a machine's GUI.
+            return InteractionResult.PASS;
+        }
+        if (!isConnectMode(card)) {
+            WirelessLinks.Reply unlink = disconnectReply(serverLevel, clicked);
+            // Disconnect speaks only for the links it actually touched; clicking a controller or a wall
+            // has nothing to say.
+            if (unlink.langKey() != null
+                    && (unlink.langKey().endsWith(".dropped") || unlink.langKey().endsWith(".carries_none"))) {
+                player.sendSystemMessage(unlink.asComponent());
+            }
+            return InteractionResult.CONSUME;
+        }
+        GlobalPos held = readEndpoint(card);
+        WirelessLinks.Reply report;
+        if (held != null && held.equals(clicked)) {
+            report = tapOnMarkedDevice(serverLevel, clicked);
+        } else if (WirelessLinks.isController(serverLevel, clicked)) {
+            // A controller is the network's knob, never one end of a link: its own node answers
+            // getMaxChannels() == 0, so a wireless edge ending on a controller would carry nothing - and
+            // while we were trying to bind to one, the raise gesture below could never be reached at all.
+            // Every tap moves AE2's channel mode one step up, and that is all this block does.
+            var moved = WirelessLinks.raiseModeReply(serverLevel, clicked);
+            String verdict = WirelessLinks.controllerState(serverLevel, clicked);
+            report = "CONTROLLER_ONLINE".equals(verdict) || "NO_CONTROLLER".equals(verdict)
+                    ? moved
+                    : WirelessLinks.Reply.diagnostic(
+                            moved.english() + " | AE2 reads this controller group as " + verdict
+                                    + ", which means the network is getting no channels at all"
+                                    + " until the shape is fixed", true);
+        } else if (held == null) {
+            if (!WirelessLinks.isDevice(serverLevel, clicked)) {
+                report = WirelessLinks.Reply.diagnostic(
+                        "no network device at " + WirelessLinks.labelText(serverLevel, clicked), true);
+            } else {
+                writeEndpoint(card, clicked);
+                report = WirelessLinks.Reply.diagnostic("marked "
+                        + WirelessLinks.status(serverLevel, clicked), false);
+            }
+        } else if (WirelessLinks.endpointIsGone(serverLevel, held)) {
+            // The square this card marked no longer holds a device, so the mark is void and this tap is
+            // taken for the re-mark it is asking to be. Only a confirmed-empty square does this; an asleep
+            // one keeps its mark (see endpointIsGone).
+            if (!WirelessLinks.isDevice(serverLevel, clicked)) {
+                report = WirelessLinks.Reply.diagnostic(
+                        "the device this card marked at " + WirelessLinks.labelText(serverLevel, held)
+                                + " is gone, and there is no network device at "
+                                + WirelessLinks.labelText(serverLevel, clicked) + " to mark instead", true);
+            } else {
+                writeEndpoint(card, clicked);
+                report = WirelessLinks.Reply.diagnostic(
+                        "the device this card marked at " + WirelessLinks.labelText(serverLevel, held)
+                                + " is gone, so it marks this one instead - "
+                                + WirelessLinks.status(serverLevel, clicked),
+                        true);
+            }
+        } else {
+            report = WirelessLinks.bindReply(serverLevel, held, clicked, readGroup(card));
+            // The mark deliberately survives a successful join: one tap on the hub and then one tap per
+            // device is how a player wires a hub to several spokes. What brakes that are all in the world's
+            // config - links per device, distance, dimensions, and the AE each live link draws per tick -
+            // and the reply line reads off AE2's own numbers.
+        }
+        // A joined link shows up in the status reading on the device. Only a failed link speaks.
+        if (report.isRefusal()) {
+            Prototype1201.LOGGER.info("wireless link card: link failed");
+            player.sendSystemMessage(WirelessLinks.Reply.linkFailed().asComponent());
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    /**
+     * What tapping the device this card already holds answers. The card refuses and keeps its mark either
+     * way; what it says depends on whether there is anything left to refuse about.
+     */
+    public static WirelessLinks.Reply tapOnMarkedDevice(ServerLevel level, GlobalPos clicked) {
+        int carried = WirelessLinks.linksAtEverywhere(level, clicked);
+        String holds = "This card still holds " + WirelessLinks.labelText(level, clicked);
+        return carried > 0
+                ? WirelessLinks.Reply.diagnostic(holds
+                        + ". Shift+scroll to disconnect mode, then Shift+right-click the device to take its"
+                        + " wireless links off.", true)
+                : WirelessLinks.Reply.diagnostic(holds
+                        + ", and that device carries no wireless link right now - Shift+right-click a second"
+                        + " device to link the two, or Shift+scroll to disconnect mode.", true);
+    }
+
+    /**
+     * The disconnect half of the card, formerly the standalone disconnect card. A controller never carries
+     * an edge so saying so beats a silent PASS that reads as a broken card; everything else that is a device
+     * gets every wireless link taken off it in one tap.
+     */
+    private static WirelessLinks.Reply disconnectReply(ServerLevel level, GlobalPos clicked) {
+        if (WirelessLinks.isController(level, clicked)) {
+            return WirelessLinks.Reply.diagnostic(
+                    WirelessLinks.labelText(level, clicked)
+                            + " is a controller, and a controller never carries a wireless edge - use the link"
+                            + " card on it to raise that network's channel step", true);
+        }
+        if (!WirelessLinks.isDevice(level, clicked)) {
+            return WirelessLinks.Reply.diagnostic(
+                    "that is not a network device: " + WirelessLinks.labelText(level, clicked), true);
+        }
+        return WirelessLinks.unlinkReply(level, clicked);
+    }
+
+    /** Whether a marked card is allowed to auto-connect placed devices. Absent means connect, so old cards work. */
+    public static boolean isConnectMode(ItemStack card) {
+        String mode = customData(card).getString(TAG_MODE);
+        return mode.isEmpty() || MODE_CONNECT.equals(mode);
+    }
+
+    /**
+     * Shift+scroll on the server: flip the mode on the stack the player is holding, swap its artwork and
+     * flash the new mode in the action bar. Keeping the flip here rather than trusting a mode sent by the
+     * client means a stale client packet can never silently set an unintended mode.
+     */
+    public static boolean toggleMode(Player player, InteractionHand hand) {
+        ItemStack card = player.getItemInHand(hand);
+        if (!(card.getItem() instanceof WirelessLinkCardItem)) {
+            return isConnectMode(card);
+        }
+        if (!wirelessLinksEnabled()) {
+            player.sendSystemMessage(disabledComponent());
+            return isConnectMode(card);
+        }
+        boolean connect = !isConnectMode(card);
+        CompoundTag data = customData(card);
+        data.putString(TAG_MODE, connect ? MODE_CONNECT : MODE_DISCONNECT);
+        setCustomData(card, data);
+        // The item model overrides minecraft:custom_model_data = 1 with the red artwork; absent or 0 stays
+        // the green connect card. Works in hand, in the hotbar and in a chest with no client code.
+        if (connect) {
+            card.getTag().remove("CustomModelData");
+        } else {
+            card.getOrCreateTag().putInt("CustomModelData", 1);
+        }
+        WirelessLinks.Reply reply = connect
+                ? WirelessLinks.Reply.of("mode_connect", "connection mode")
+                : WirelessLinks.Reply.of("mode_disconnect", "disconnect mode");
+        player.displayClientMessage(reply.asComponent().withStyle(
+                connect ? ChatFormatting.GREEN : ChatFormatting.RED), true);
+        return connect;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack card = player.getItemInHand(hand);
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return InteractionResultHolder.pass(card);
+        }
+        if (!wirelessLinksEnabled()) {
+            // No channel report while the switch is off - say why the card is dead instead.
+            player.sendSystemMessage(disabledComponent());
+            return InteractionResultHolder.pass(card);
+        }
+        // Plain right-click in the air reads the remaining channels of the network behind the mark.
+        player.sendSystemMessage(balanceReport(serverLevel, card));
+        return InteractionResultHolder.consume(card);
+    }
+
+    /**
+     * What a right-click in mid-air prints: the channels AE2 hands the marked device, what is already
+     * allocated, and what is left. AE2 offers no world-wide channel pool to read, so the card can only
+     * report the network its marked device sits on.
+     */
+    public static Component balanceReport(ServerLevel level, ItemStack card) {
+        var held = readEndpoint(card);
+        return held == null
+                ? Component.translatable("item.neoecoprototype1201.wireless_link_card.balance_none")
+                : WirelessLinks.channelsText(level, held);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
+                                net.minecraft.world.item.TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        var held = readEndpoint(stack);
+        tooltip.add(held == null
+                ? Component.translatable("item.neoecoprototype1201.wireless_link_card.tooltip")
+                : Component.translatable("item.neoecoprototype1201.wireless_link_card.holds",
+                        heldLabel(level, held)));
+        boolean connect = isConnectMode(stack);
+        tooltip.add(Component.translatable("item.neoecoprototype1201.wireless_link_card.mode",
+                Component.translatable(connect
+                        ? "item.neoecoprototype1201.wireless_link_card.mode_connect_label"
+                        : "item.neoecoprototype1201.wireless_link_card.mode_disconnect_label"))
+                .withStyle(connect ? ChatFormatting.GREEN : ChatFormatting.RED));
+        tooltip.add(Component.translatable(connect
+                ? "item.neoecoprototype1201.wireless_link_card.mode_connect_desc"
+                : "item.neoecoprototype1201.wireless_link_card.mode_disconnect_desc"));
+        tooltip.add(Component.translatable("item.neoecoprototype1201.wireless_link_card.check"));
+        if (!wirelessLinksEnabled()) {
+            // The switch answers PASS on the block under the cursor, so the tooltip and the explicit
+            // gesture replies are the only places where the card can say why it is doing nothing.
+            tooltip.add(disabledComponent());
+        }
+    }
+
+    // ==================== what the card is carrying ====================
+
+    static String readGroup(ItemStack card) {
+        return WirelessLinks.normalizeGroup(customData(card).getString(TAG_GROUP));
+    }
+
+    static void writeGroup(ItemStack card, String value) {
+        CompoundTag data = customData(card);
+        String group = WirelessLinks.normalizeGroup(value);
+        if (group.isEmpty()) {
+            data.remove(TAG_GROUP);
+        } else {
+            data.putString(TAG_GROUP, group);
+        }
+        setCustomData(card, data);
+    }
+
+    /** The endpoint a placed device could auto-link to while this card sits in the hotbar. */
+    @Nullable
+    public static GlobalPos markedEndpoint(ItemStack card) {
+        return readEndpoint(card);
+    }
+
+    /** A marked link card the player is carrying, for placement auto-connect. */
+    public record Mark(int slot, GlobalPos endpoint, String group) {
+    }
+
+    /**
+     * Returns the one mark the player is carrying, or empty if there is none or several disagreeing marks.
+     * Main-hand priority matches AE2LT; ambiguity must not silently connect a newly placed block to the wrong
+     * network. The sources are the hotbar (slots 0-8); the 1.21.1 line's Curios worn-slot branch is dropped
+     * because this line does not ship that integration. Cards switched to disconnect mode keep their mark
+     * but never take part in auto-connect.
+     */
+    public static java.util.Optional<Mark> uniqueMarkedCard(Player player) {
+        var inventory = player.getInventory();
+        int selected = inventory.selected;
+        if (selected >= 0 && selected < 9) {
+            ItemStack held = inventory.getItem(selected);
+            if (held.getItem() instanceof WirelessLinkCardItem && isConnectMode(held)) {
+                GlobalPos endpoint = readEndpoint(held);
+                if (endpoint != null) {
+                    return java.util.Optional.of(new Mark(selected, endpoint, readGroup(held)));
+                }
+            }
+        }
+        var candidates = new java.util.ArrayList<Mark>();
+        for (int slot = 0; slot < 9; slot++) {
+            if (slot == selected) {
+                continue;
+            }
+            ItemStack stack = inventory.getItem(slot);
+            if (!(stack.getItem() instanceof WirelessLinkCardItem) || !isConnectMode(stack)) {
+                continue;
+            }
+            GlobalPos endpoint = readEndpoint(stack);
+            if (endpoint != null) {
+                candidates.add(new Mark(slot, endpoint, readGroup(stack)));
+            }
+        }
+        if (candidates.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        var first = candidates.get(0);
+        for (Mark other : candidates) {
+            if (!other.endpoint().equals(first.endpoint()) || !other.group().equals(first.group())) {
+                return java.util.Optional.empty();
+            }
+        }
+        return java.util.Optional.of(first);
+    }
+
+    /** Revalidates the exact hotbar copy after the placed node has had a tick to form. */
+    public static boolean stillMarkedOnPlayer(Player player, Mark mark) {
+        if (mark.slot() < 0 || mark.slot() >= 9) {
+            return false;
+        }
+        ItemStack stack = player.getInventory().getItem(mark.slot());
+        return stack.getItem() instanceof WirelessLinkCardItem
+                && isConnectMode(stack)
+                && mark.endpoint().equals(readEndpoint(stack))
+                && mark.group().equals(readGroup(stack));
+    }
+
+    /** The endpoint the player marked, or null when the card is empty. */
+    @Nullable
+    static GlobalPos readEndpoint(ItemStack card) {
+        CompoundTag endpoint = customData(card).getCompound(TAG_ENDPOINT);
+        String dimension = endpoint.getString(TAG_DIM);
+        if (dimension.isEmpty()) {
+            return null;
+        }
+        // The tooltip reads this on hover, so a corrupted mark has to answer "nothing" instead of throwing.
+        var location = ResourceLocation.tryParse(dimension);
+        if (location == null) {
+            return null;
+        }
+        return GlobalPos.of(ResourceKey.create(Registries.DIMENSION, location),
+                BlockPos.of(endpoint.getLong(TAG_POS)));
+    }
+
+    private static void writeEndpoint(ItemStack card, GlobalPos at) {
+        CompoundTag data = customData(card);
+        CompoundTag endpoint = new CompoundTag();
+        endpoint.putString(TAG_DIM, at.dimension().location().toString());
+        endpoint.putLong(TAG_POS, at.pos().asLong());
+        data.put(TAG_ENDPOINT, endpoint);
+        setCustomData(card, data);
+    }
+
+    /** A copy of the card's payload tag, so edits never land in a shared compound. */
+    private static CompoundTag customData(ItemStack card) {
+        CompoundTag outer = card.getTag();
+        CompoundTag payload = outer == null ? null : outer.getCompound("neoecoprototype1201:card");
+        return payload == null ? new CompoundTag() : payload.copy();
+    }
+
+    private static void setCustomData(ItemStack card, CompoundTag payload) {
+        card.getOrCreateTag().put("neoecoprototype1201:card", payload);
+    }
+
+    /**
+     * The tooltip's label for the marked square. A tooltip is built on the client, so the name resolves in the
+     * player's language; when there is no client level to ask it prints the plain dimension-and-coordinate
+     * form rather than guessing at a name.
+     */
+    private static Object heldLabel(@Nullable Level looking, GlobalPos held) {
+        return looking == null
+                ? Component.literal(WirelessLinks.describe(held))
+                : WirelessLinks.label(looking, held);
+    }
+}

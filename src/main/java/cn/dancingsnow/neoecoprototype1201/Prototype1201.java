@@ -89,6 +89,63 @@ public final class Prototype1201 {
                 cn.dancingsnow.neoecoprototype1201.recipe.ProcessorAssemblerRecipeReloadListener::onTagsUpdated);
         MinecraftForge.EVENT_BUS.addListener(
                 cn.dancingsnow.neoecoprototype1201.recipe.ProcessorAssemblerRecipeReloadListener::onServerAboutToStart);
+        // The wireless link family's four world hooks. All four refuse a client level inside the callee, so
+        // these are plain registrations; the config switch is read live where it matters (sweep, auto-connect).
+        MinecraftForge.EVENT_BUS.addListener(Prototype1201::onLevelTick);
+        MinecraftForge.EVENT_BUS.addListener(Prototype1201::onChunkLoad);
+        MinecraftForge.EVENT_BUS.addListener(Prototype1201::onBlockBroken);
+        MinecraftForge.EVENT_BUS.addListener(Prototype1201::onBlockPlaced);
+    }
+
+    /** One pass per level per tick: the slow sweep, the wake burst and the auto-connect retries all ride it. */
+    private static void onLevelTick(net.minecraftforge.event.TickEvent.LevelTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || event.level.isClientSide()) {
+            return;
+        }
+        if (!cn.dancingsnow.neoecoprototype1201.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS.get()) {
+            return;
+        }
+        cn.dancingsnow.neoecoprototype1201.event.WirelessLinks.processAutoConnect(event.level);
+        cn.dancingsnow.neoecoprototype1201.event.WirelessLinks.sweep(event.level);
+    }
+
+    /**
+     * The event that actually matters is a chunk waking up next to a link. ChunkEvent.Load still fires
+     * before AE2 has built the endpoint's node (that happens on the block entity's first tick), so what
+     * this really buys is the short burst of follow-up passes it arms - the link comes back in under a
+     * second instead of on the next slow sweep.
+     */
+    private static void onChunkLoad(net.minecraftforge.event.level.ChunkEvent.Load event) {
+        net.minecraft.world.level.LevelAccessor loadedLevel = event.getLevel();
+        if (loadedLevel == null || loadedLevel.isClientSide()) {
+            return;
+        }
+        if (!cn.dancingsnow.neoecoprototype1201.config.NeoECOPrototypeServerConfig.WIRELESS_LINKS.get()) {
+            return;
+        }
+        cn.dancingsnow.neoecoprototype1201.event.WirelessLinks.wakeChunk(
+                loadedLevel, event.getChunk().getPos().x, event.getChunk().getPos().z);
+    }
+
+    /**
+     * A broken endpoint has to lose its pairing at the moment of the break: a later pass can only ask
+     * whether some device stands on that square, and a player who replaces the machine answers yes, so the
+     * new device would inherit the link of the one that left. Deliberately not gated on the switch: a
+     * pairing recorded while the feature was on must stop claiming a coordinate once the machine is gone.
+     */
+    private static void onBlockBroken(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
+        cn.dancingsnow.neoecoprototype1201.event.WirelessLinks.noteBlockBroken(
+                event.getLevel(), event.getPos());
+    }
+
+    /** Starts an auto-connect attempt after a player places a device while carrying a marked wireless card. */
+    private static void onBlockPlaced(net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent event) {
+        if (event.isCanceled() || !(event.getLevel() instanceof net.minecraft.server.level.ServerLevel server)
+                || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+                || player instanceof net.minecraftforge.common.util.FakePlayer) {
+            return;
+        }
+        cn.dancingsnow.neoecoprototype1201.event.WirelessLinks.queueAutoConnect(player, server, event.getPos());
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {

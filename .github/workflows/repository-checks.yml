@@ -46,8 +46,18 @@ jobs:
           # reference the upstream namespace. Borrowing eco's geometry means copying it into our
           # own namespace and crediting it, because a rename upstream would otherwise turn our
           # models into missing-texture blocks with no warning.
-          if grep -RIn --include='*.json' --include='*.mcmeta' 'neoecoae:' src/main/resources/assets; then
-            echo 'Addon-owned assets must not reference the neoecoae resource namespace.' >&2
+          #
+          # Two deliberate carve-outs, both documented in AGENTS.md §4.5 (workstation card): the
+          # 1.20.1 line reuses eco's own workstation_palette SpriteSource type (registering one of
+          # ours would need the same atlas mixin eco already ships) and points the card's static
+          # faces straight at eco's working_station textures. eco is a compile-baseline hard
+          # dependency and ships every sprite named there, so the missing-texture risk the rule
+          # guards against does not apply; a rename upstream breaks loudly and visibly instead.
+          if grep -RIn --include='*.json' --include='*.mcmeta' 'neoecoae:' src/main/resources/assets \
+            | grep -vE 'assets/minecraft/atlases/blocks\.json|/models/block/workstation/' \
+            | grep .; then
+            echo 'Addon-owned assets must not reference the neoecoae resource namespace' \
+              '(outside the two AGENTS §4.5 workstation carve-outs).' >&2
             exit 1
           fi
           # Layer rule: api/ holds records and interfaces, not runtime classes - with one documented

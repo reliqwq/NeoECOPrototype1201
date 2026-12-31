@@ -34,6 +34,13 @@ public final class NeoECOPrototypeServerConfig {
     public static final long CELL_TICKS_PER_BATCH_MAX = 1L << 24;
     public static final long CELL_AMOUNT_PER_BATCH_MAX = Long.MAX_VALUE;
 
+    public static final boolean WIRELESS_LINKS_DEFAULT = true;
+    public static final ForgeConfigSpec.BooleanValue WIRELESS_LINKS;
+    public static final ForgeConfigSpec.IntValue WIRELESS_MAX_LINKS_PER_DEVICE;
+    public static final ForgeConfigSpec.IntValue WIRELESS_MAX_RANGE_BLOCKS;
+    public static final ForgeConfigSpec.BooleanValue WIRELESS_ALLOW_CROSS_DIMENSION;
+    public static final ForgeConfigSpec.DoubleValue WIRELESS_AE_PER_LINK_PER_TICK;
+
     static {
         var builder = new ForgeConfigSpec.Builder();
         builder.push("cryotheum_ore");
@@ -130,6 +137,39 @@ public final class NeoECOPrototypeServerConfig {
                         "升格迁移驱动是否返还换下的旧方块。默认 false。",
                         "注：机器内部的存储矩阵与样板无论开关均会保留。")
                 .define("refund_replaced_blocks", MIGRATION_DRIVE_REFUND_BLOCKS_DEFAULT);
+        builder.pop();
+        builder.push("wireless_links");
+        WIRELESS_LINKS = builder
+                .comment("Master switch for wireless ME links (the card, rebuild and wake).",
+                        "Off only disables the links; recorded links stay in the save.",
+                        "无线 ME 链路系统总开关（含链路卡、重建与唤醒）。",
+                        "关闭仅停用功能，已记录的链路数据仍保留在存档中。")
+                .define("wireless_links", WIRELESS_LINKS_DEFAULT);
+        WIRELESS_MAX_LINKS_PER_DEVICE = builder
+                .comment("Extra ceiling on wireless edges per device. 0 = leave it to AE2.",
+                        "A link is refused when the landing square has no channels left, or when joining"
+                                + " two controllerless networks would take both to zero channels.",
+                        "单台设备无线链路数的额外天花板。0 = 交回 AE2。",
+                        "落点频道耗尽，或合并两张无控制器网会把两边都压成 0 频道时，链路被拒绝。")
+                .defineInRange("wireless_max_links_per_device", 0, 0, 32);
+        WIRELESS_MAX_RANGE_BLOCKS = builder
+                .comment("Max distance between two devices, in blocks. 0 = default, 100000 = no limit.",
+                        "Applied on bind; lowering it will not break existing links.",
+                        "建立连接的最大距离（格）。0 = 默认，100000 = 不限。",
+                        "仅对新建链路生效，调小不会断开已有链路。")
+                .defineInRange("wireless_max_range_blocks", 50, 0, 100000);
+        WIRELESS_ALLOW_CROSS_DIMENSION = builder
+                .comment("Whether links may join devices in different dimensions.",
+                        "Links already joined across dimensions stay until a player unbinds them.",
+                        "是否允许跨维度建立无线链路。",
+                        "已跨维度连上的链路不受开关影响，会保留到玩家主动解除。")
+                .define("wireless_allow_cross_dimension", false);
+        WIRELESS_AE_PER_LINK_PER_TICK = builder
+                .comment("AE/t one live link draws from the network at its own end. 0 = free.",
+                        "Charged live; a network that cannot pay keeps its links but stalls.",
+                        "每条在线链路每刻消耗的网络 AE。0 = 免费。",
+                        "每次扫描实时扣费；付不起的网络链路保留，但会停机。")
+                .defineInRange("wireless_ae_per_link_per_tick", 50.0D, 0.0D, 16384.0D);
         builder.pop();
         SPEC = builder.build();
     }
