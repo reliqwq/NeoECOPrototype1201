@@ -33,8 +33,7 @@ import java.util.List;
  *
  * <p>Ported from the 1.21.1 line, where the bag rode {@code DataComponents.CUSTOM_DATA} and the name
  * carried a per-stack tier colour through {@code ITEM_NAME}. 1.20.1 has no data components, so the bag
- * rides the stack tag and the tier colour is dropped - a bag wears its plain name on every line that has
- * no component system; what tells the bags apart is the pour, not the label.
+ * rides the stack tag and the tier colour rides a tag key read by {@link #getName(ItemStack)}.
  */
 public class BackupDriveItem extends Item {
 
@@ -49,9 +48,26 @@ public class BackupDriveItem extends Item {
      * ticket into a drive that pours into one more empty migration drive.
      */
     private static final String TAG_SHELL = "neoecoprototype:shell";
+    /** The start tier's name colour, written by {@link #wearTier} and read by {@link #getName}. */
+    private static final String TAG_COLOUR = "neoecoprototype:colour";
 
     public BackupDriveItem(Properties properties) {
         super(properties);
+    }
+
+    /** The 1.20.1 stand-in for 1.21.1's {@code ITEM_NAME} component: colour the bag's own name. */
+    public static void wearTier(ItemStack bag, int colour) {
+        bag.getOrCreateTag().putInt(TAG_COLOUR, colour);
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag != null && tag.contains(TAG_COLOUR, Tag.TAG_INT)) {
+            return Component.translatable(getDescriptionId()).withStyle(
+                    net.minecraft.network.chat.Style.EMPTY.withColor(tag.getInt(TAG_COLOUR)));
+        }
+        return super.getName(stack);
     }
 
     /** Mark that this drive owes its player the shell of the card or disk the click ate. */

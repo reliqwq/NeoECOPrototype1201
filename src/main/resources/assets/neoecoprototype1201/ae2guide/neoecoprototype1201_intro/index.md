@@ -1,57 +1,40 @@
 ---
 item_ids:
   - neoecoprototype1201:all_items_creative_cell
+  - neoecoprototype1201:aluminum_alloy_boots
+  - neoecoprototype1201:aluminum_alloy_chestplate
+  - neoecoprototype1201:aluminum_alloy_helmet
+  - neoecoprototype1201:aluminum_alloy_leggings
+  - neoecoprototype1201:aluminum_boots
+  - neoecoprototype1201:aluminum_chestplate
+  - neoecoprototype1201:aluminum_helmet
+  - neoecoprototype1201:aluminum_leggings
   - neoecoprototype1201:backup_drive
   - neoecoprototype1201:cable_pattern_provider
-  - neoecoprototype1201:chipped_budding_grette
   - neoecoprototype1201:cryotheum_ice_cream
   - neoecoprototype1201:cryotheum_ice_cream_block
   - neoecoprototype1201:cryotheum_ice_cream_bucket
   - neoecoprototype1201:cryotheum_ore
-  - neoecoprototype1201:damaged_budding_grette
   - neoecoprototype1201:dissolution_bucket
   - neoecoprototype1201:end_cryotheum_ore
-  - neoecoprototype1201:flawed_budding_grette
-  - neoecoprototype1201:flawless_budding_grette
   - neoecoprototype1201:fumo_doll_kouooki
   - neoecoprototype1201:fumo_doll_reliqwq
   - neoecoprototype1201:fumo_doll_tedxenon
   - neoecoprototype1201:fumo_doll_yang120
   - neoecoprototype1201:fumo_doll_yang120_cpu
   - neoecoprototype1201:fumo_doll_yang120_giant
-  - neoecoprototype1201:grette_chiseled_crystal_block
-  - neoecoprototype1201:grette_chiseled_crystal_slab
-  - neoecoprototype1201:grette_chiseled_crystal_stairs
-  - neoecoprototype1201:grette_chiseled_crystal_wall
-  - neoecoprototype1201:grette_cluster
-  - neoecoprototype1201:grette_crystal
   - neoecoprototype1201:grette_crystal_block
-  - neoecoprototype1201:grette_crystal_brick_slab
-  - neoecoprototype1201:grette_crystal_brick_stairs
-  - neoecoprototype1201:grette_crystal_brick_wall
-  - neoecoprototype1201:grette_crystal_bricks
   - neoecoprototype1201:grette_crystal_dust
   - neoecoprototype1201:grette_crystal_slab
   - neoecoprototype1201:grette_crystal_stairs
   - neoecoprototype1201:grette_crystal_wall
-  - neoecoprototype1201:grette_cut_crystal_block
-  - neoecoprototype1201:grette_cut_crystal_slab
-  - neoecoprototype1201:grette_cut_crystal_stairs
-  - neoecoprototype1201:grette_cut_crystal_wall
-  - neoecoprototype1201:grette_pillar
-  - neoecoprototype1201:grette_pillar_slab
-  - neoecoprototype1201:grette_pillar_stairs
-  - neoecoprototype1201:grette_pillar_wall
-  - neoecoprototype1201:grette_smooth_crystal_block
-  - neoecoprototype1201:grette_smooth_crystal_slab
-  - neoecoprototype1201:grette_smooth_crystal_stairs
-  - neoecoprototype1201:grette_smooth_crystal_wall
   - neoecoprototype1201:large_grette_bud
   - neoecoprototype1201:medium_grette_bud
-  - neoecoprototype1201:meteorite_core
   - neoecoprototype1201:meteorite_dissociator
   - neoecoprototype1201:nether_cryotheum_ore
   - neoecoprototype1201:pattern_generator
+  - neoecoprototype1201:pigmee_portable_storage_cell
+  - neoecoprototype1201:pigmee_processor_assembler
   - neoecoprototype1201:pigmee_storage_cell
   - neoecoprototype1201:pigmee_storage_matrix_housing
   - neoecoprototype1201:simplify_chemical_storage_cell_64k
@@ -118,3 +101,5 @@ Neo ECO Prototype adds L1 early-game multiblocks for Applied Energistics 2 and E
   - <ItemImage id="neoecoprototype1201:ae2_pattern_provider_to_l1_card" scale="0.6" />[AE2 Upgrade Cards](ae2_upgrade_cards.md), upgrades providers and interfaces in place
   - <ItemImage id="neoecoprototype1201:migration_drive_1_4" scale="0.6" />[Flash Ascension Drives](flash_ascension_drives.md), upgrades formed subsystems in place
   - <ItemImage id="neoecoprototype1201:simplify_powered_me_interface" scale="0.6" />[Powered Interfaces](powered_interface.md), large-slot interfaces that power the grid
+3. Gather the endgame source rock:
+  - <ItemImage id="neoecoprototype1201:meteorite_core" scale="0.6" />[Source Rock Resources](source_rock_resources.md), find meteorite comets high in the End's void for the infinite cryotheum solution matrix

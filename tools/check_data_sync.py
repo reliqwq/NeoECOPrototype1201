@@ -35,6 +35,18 @@ COLD_REGISTRATIONS = {
 COLD_BLOCKS = {NS + ":" + name for name in COLD_REGISTRATIONS["BLOCKS"]}
 COLD_ITEMS = {NS + ":" + name for name in COLD_REGISTRATIONS["ITEMS"]}
 FLUID_IDS = {NS + ":" + name for name in COLD_REGISTRATIONS["FLUIDS"]}
+# Mirrors 1.21.1's GRETTE_FULL_BUILDING_FAMILY = false art-review toggle: five decorative variants
+# are staged out of registration, tags, creative tab and recipes, while their lang/art stay on disk.
+GRETTE_STAGED = {
+    "grette_cut_crystal_block", "grette_cut_crystal_slab", "grette_cut_crystal_stairs",
+    "grette_cut_crystal_wall", "grette_pillar", "grette_pillar_slab", "grette_pillar_stairs",
+    "grette_pillar_wall", "grette_crystal_bricks", "grette_crystal_brick_slab",
+    "grette_crystal_brick_stairs", "grette_crystal_brick_wall",
+    "grette_chiseled_crystal_block", "grette_chiseled_crystal_slab",
+    "grette_chiseled_crystal_stairs", "grette_chiseled_crystal_wall",
+    "grette_smooth_crystal_block", "grette_smooth_crystal_slab",
+    "grette_smooth_crystal_stairs", "grette_smooth_crystal_wall",
+}
 
 
 def registered_ids():
@@ -45,7 +57,9 @@ def registered_ids():
             m = re.match(r"^(?:block|item)\." + NS + r"\.([a-z0-9_]+)$", key)
             if m:
                 ids.add(NS + ":" + m.group(1))
-    return (ids - COLD_BLOCKS) | COLD_ITEMS
+    # item.<ns>.not_implemented is a tooltip line for withheld items, not a registered item.
+    return (((ids - COLD_BLOCKS) | COLD_ITEMS) - {NS + ":" + x for x in GRETTE_STAGED}
+            - {NS + ":not_implemented"})
 
 
 OURS = registered_ids()
@@ -350,7 +364,8 @@ DISASSEMBLY_TYPE = "neoecoae:storage_cell_disassembly"
 # reliqwq's call on 2026-11-21: they ship no disassembly here, so the guide pages claim none. 1.21.1
 # DOES ship those three tables - do not re-import them on a sync, and re-extend CELL_ID together with
 # new tables if the design ever changes.
-UNDISASSEMBLABLY = {NS + ":simplify_concrete_storage_cell",
+UNDISASSEMBLABLY = {NS + ":pigmee_portable_storage_cell",
+                    NS + ":simplify_concrete_storage_cell",
                     NS + ":simplify_small_bulk_storage_cell_expanded",
                     NS + ":simplify_small_bulk_fluid_storage_cell_expanded"}
 CELL_ID = re.compile(r"(prototype_item_cell_[a-z0-9]+|.*_storage_cell(_[a-z0-9]+)?)$")
@@ -1321,7 +1336,8 @@ def check_block_tags():
     metal()'s copy(Blocks.IRON_BLOCK); blocks built from AE2 constructors cannot carry it, which is
     exactly why they are exempted instead of tagged.
     """
-    blocks = {NS + ":" + name[:-5] for name in os.listdir(BLOCKSTATE_DIR) if name.endswith(".json")}
+    blocks = {NS + ":" + name[:-5] for name in os.listdir(BLOCKSTATE_DIR)
+              if name.endswith(".json") and name[:-5] not in GRETTE_STAGED}
     # Vanilla tool tags live in the MINECRAFT namespace - extending #minecraft:needs_stone_tool means
     # a file under data/minecraft/, not under the mod's own namespace.
     mc_tags = os.path.join(RES, "data", "minecraft", "tags", "blocks")
@@ -1455,6 +1471,7 @@ def check_grette():
     blocks = {"small_grette_bud", "medium_grette_bud", "large_grette_bud", "grette_cluster",
               "grette_crystal_block", "flawless_budding_grette", "flawed_budding_grette",
               "chipped_budding_grette", "damaged_budding_grette"} | building
+    active_building = {"grette_crystal_slab", "grette_crystal_stairs", "grette_crystal_wall"}
     materials = {"grette_crystal", "grette_crystal_dust"}
     java = os.path.join(os.path.dirname(RES), "java", "cn", "dancingsnow", NS)
     growth_path = os.path.join(java, "block", "grette", "GretteBuddingBlock.java")
@@ -1467,23 +1484,31 @@ def check_grette():
         problems.append("grette: GretteWallBlock must default up=false and waterlogged=false")
     block_java = open(os.path.join(java, "registration", "ModRegistration.java"), encoding="utf-8").read()
     item_java = open(os.path.join(java, "Registration.java"), encoding="utf-8").read()
-    for names, text, pattern in ((blocks, block_java, r'registerBlock\(\s*"([a-z0-9_]+)"'),
+    if "public static final boolean GRETTE_FULL_BUILDING_FAMILY = false;" not in block_java:
+        problems.append("grette: ModRegistration must pin GRETTE_FULL_BUILDING_FAMILY = false "
+                        "(1.21.1 art-review staging of the five decorative variants)")
+    for names, text, pattern in ((blocks - GRETTE_STAGED, block_java,
+                                  r'registerBlock\(\s*"([a-z0-9_]+)"'),
                                  (materials, item_java, r'ITEMS\.register\(\s*"([a-z0-9_]+)"')):
         declared = re.findall(pattern, text)
         for name in sorted(names):
             if declared.count(name) != 1:
                 problems.append(f"grette: {name} needs exactly one Java registration, got {declared.count(name)}")
+    for name in sorted(GRETTE_STAGED):
+        if "GRETTE_FULL_BUILDING_FAMILY ? registerBlock(\"" + name + "\"" not in block_java:
+            problems.append(f"grette: staged {name} must stay behind GRETTE_FULL_BUILDING_FAMILY")
     for loc in ("en_us", "zh_cn"):
         for name in sorted(blocks | materials):
             key = ("block." if name in blocks else "item.") + NS + "." + name
             if key not in LANG_KEYS[loc]:
                 problems.append(f"grette: {loc} is missing {key}")
-    # Growth blocks carry one model and one texture each; the building family instead shares nine
-    # textures and composes slabs/stairs/walls from template models named by its blockstates.
-    shared_textures = {"grette_chiseled_crystal_block_bottom", "grette_chiseled_crystal_block_side",
-                       "grette_chiseled_crystal_block_top", "grette_crystal_bricks",
-                       "grette_cut_crystal_block", "grette_pillar_bottom", "grette_pillar_side",
-                       "grette_pillar_top", "grette_smooth_crystal_block"}
+    # Growth blocks carry one model and one texture each; the building family instead shares the
+    # final main-block textures and composes slabs/stairs/walls from template models named by its
+    # blockstates. The chiseled top/bottom textures were dropped when its caps became carved side art.
+    shared_textures = {"grette_chiseled_crystal_block_side", "grette_chiseled_crystal_block_side_pulse",
+                       "grette_crystal_block", "grette_crystal_bricks", "grette_cut_crystal_block",
+                       "grette_pillar_bottom", "grette_pillar_side", "grette_pillar_top",
+                       "grette_smooth_crystal_block"}
     for folder, names in (("blockstates", blocks),
                           ("models/block", blocks - building),
                           ("models/item", blocks | materials),
@@ -1512,7 +1537,7 @@ def check_grette():
             if isinstance(node, dict):
                 if node.get("condition") == "minecraft:match_tool":
                     predicates.append(node.get("predicate", {}).get("enchantments", []))
-                if node.get("type") == "minecraft:item":
+                if node.get("type") == "minecraft:item" and name not in GRETTE_STAGED:
                     check_id("grette loot " + name, node.get("name", ""))
                 for child in node.values():
                     check_loot(child)
@@ -1550,14 +1575,20 @@ def check_grette():
                 or data.get("ingredients") != {"middle": {"tag": "forge:gems/grette"}}
                 or data.get("result") != {"item": NS + ":grette_crystal_dust", "count": 1}):
             problems.append("grette: dust recipe must inscribe forge:gems/grette into one dust (1.20.1 item key)")
-    # 24 building blocks also demand their own blockstates/models, 51 crafting/stonecutting recipes
-    # (49 building family + 2 crystal block pack/unpack from 1.21.1), and no upstream model reference
-    # (a blockstate pointing at ae2:quadtz_pillar would pass a our-namespace-only model check yet draw
-    # white AE2 quartz in game).
+    # Art-review staging keeps all 24 blocks' blockstates/models/loot tables/lang on disk for a
+    # restore, but only the crystal-block family (4 blocks, 8 recipes) is registered and craftable.
     building_recipes = [name for name in os.listdir(RECIPE_DIR)
                         if name.startswith("grette_") and name.endswith(".json")]
-    if len(building_recipes) != 51:
-        problems.append(f"grette: expected 51 building recipes, found {len(building_recipes)}")
+    expected_recipes = {
+        "grette_crystal_block.json", "grette_crystal_from_block.json",
+        "grette_crystal_slab.json", "grette_crystal_slab_from_stonecutting.json",
+        "grette_crystal_stairs.json", "grette_crystal_stairs_from_stonecutting.json",
+        "grette_crystal_wall.json", "grette_crystal_wall_from_stonecutting.json",
+    }
+    if set(building_recipes) != expected_recipes:
+        problems.append(f"grette: expected the 8 crystal-block recipes, found {len(building_recipes)}: "
+                        f"missing={sorted(expected_recipes - set(building_recipes))}, "
+                        f"extra={sorted(set(building_recipes) - expected_recipes)}")
     for name in building_recipes:
         data = json.load(open(os.path.join(RECIPE_DIR, name), encoding="utf-8"))
         if data.get("type") == "minecraft:stonecutting":
@@ -1575,32 +1606,60 @@ def check_grette():
         for key, value in walk_strings(json.load(open(path, encoding="utf-8"))):
             if key == "model" and not value.startswith(NS + ":block/grette"):
                 problems.append(f"grette: blockstates/{name}.json points at upstream model {value}")
-    # 12-29 art finalisation: vanilla shape tags make adjacent walls/stairs/slabs connect, and the
-    # phase-aligned _tiled textures keep their seams continuous across neighbouring blocks.
+    # 12-30 art finalisation (1.21.1 f27caaf10): vanilla shape tags make adjacent walls/stairs/slabs
+    # connect, and stair/wall faces bind straight to the main block artwork like AE2. The earlier
+    # phase-shifted _tiled textures cut the centred crystal frame in half on stair treads, so they
+    # and the unused chiseled top/bottom textures were removed.
     mc_tags = os.path.join(RES, "data", "minecraft", "tags", "blocks")
     for tag, suffix in (("walls", "_wall"), ("stairs", "_stairs"), ("slabs", "_slab")):
         path = os.path.join(mc_tags, tag + ".json")
-        expected = {NS + ":" + name for name in building if name.endswith(suffix)}
+        expected = {NS + ":" + name for name in active_building if name.endswith(suffix)}
         if not os.path.isfile(path):
             problems.append(f"grette: missing minecraft:blocks/{tag}.json")
             continue
         values = set(json.load(open(path, encoding="utf-8")).get("values", []))
-        if values != expected or len(expected) != 6:
+        if values != expected:
             problems.append(f"grette: minecraft:blocks/{tag}.json members {sorted(values)},"
                             f" expected {sorted(expected)}")
-    tiled = ["grette_" + stem + "_tiled" for stem in (
-        "crystal_block", "cut_crystal_block", "pillar_side", "crystal_bricks",
-        "chiseled_crystal_block_side", "smooth_crystal_block")]
-    tiled += ["grette_chiseled_crystal_block_side_pulse"]
-    for name in tiled:
+    final_textures = [
+        "grette_crystal_block", "grette_cut_crystal_block", "grette_pillar_top",
+        "grette_pillar_bottom", "grette_pillar_side", "grette_crystal_bricks",
+        "grette_chiseled_crystal_block_side", "grette_chiseled_crystal_block_side_pulse",
+        "grette_smooth_crystal_block",
+    ]
+    for name in final_textures:
         path = os.path.join(ASSET_DIR, "textures", "block", name + ".png")
         if not os.path.isfile(path):
             problems.append(f"grette: missing final art textures/block/{name}.png")
+    leftover = [f for f in os.listdir(os.path.join(ASSET_DIR, "textures", "block"))
+                if f.startswith("grette_") and ("_tiled" in f
+                                                or f in ("grette_chiseled_crystal_block_top.png",
+                                                         "grette_chiseled_crystal_block_bottom.png"))]
+    if leftover:
+        problems.append(f"grette: obsolete phase/unused textures still on disk: {sorted(leftover)}")
     pulse_mcmeta = os.path.join(ASSET_DIR, "textures", "block",
                                 "grette_chiseled_crystal_block_side_pulse.png.mcmeta")
     if not os.path.isfile(pulse_mcmeta):
         problems.append("grette: missing animated pulse mcmeta")
-    tiled_models = 0
+    # Each stair/wall model must bind the same main-block artwork on every slot (AE2-style), except
+    # pillar stairs whose caps use the pillar end face and chiseled stairs whose caps use the carved side.
+    family_art = {
+        "crystal": "grette_crystal_block",
+        "cut_crystal": "grette_cut_crystal_block",
+        "pillar": "grette_pillar_side",
+        "crystal_brick": "grette_crystal_bricks",
+        "chiseled_crystal": "grette_chiseled_crystal_block_side",
+        "smooth_crystal": "grette_smooth_crystal_block",
+    }
+    def expected_bindings(fname):
+        for stem, tex in sorted(family_art.items(), key=lambda kv: -len(kv[0])):
+            if fname.startswith("grette_" + stem + "_"):
+                if stem == "pillar" and "_stairs" in fname:
+                    return ({"top": "grette_pillar_top", "bottom": "grette_pillar_top",
+                             "side": "grette_pillar_side"}, None)
+                return None, tex
+        return None, None
+    bound_models = 0
     for folder, names in (("block", [f for f in os.listdir(os.path.join(MODEL_DIR, "block"))
                                      if f.startswith("grette_")
                                      and f.endswith(".json")
@@ -1610,20 +1669,42 @@ def check_grette():
                           ("item", [name + ".json" for name in sorted(building)
                                     if name.endswith(("_stairs", "_wall"))])):
         for fname in names:
+            caps, tex = expected_bindings(fname)
             data = json.load(open(os.path.join(MODEL_DIR, folder, fname), encoding="utf-8"))
-            refs = [v for v in data.get("textures", {}).values()]
-            if not refs or any(not v.endswith("_tiled") for v in refs):
-                problems.append(f"grette: models/{folder}/{fname} must use phase-aligned _tiled textures")
+            refs = data.get("textures", {})
+            if caps is not None:
+                want = {k: NS + ":block/" + v for k, v in caps.items()}
+            elif tex:
+                want = {k: NS + ":block/" + tex for k in refs}
             else:
-                tiled_models += 1
-    if tiled_models != 48:
-        problems.append(f"grette: expected 48 _tiled stair/wall models, found {tiled_models}")
+                want = {}
+            if not refs or refs != want:
+                problems.append(f"grette: models/{folder}/{fname} binds {refs}, expected {want}")
+            else:
+                bound_models += 1
+    if bound_models != 48:
+        problems.append(f"grette: expected 48 main-block-bound stair/wall models, found {bound_models}")
+    # Chiseled caps and slabs carry the carved pattern (pulse on the full block, static on slabs).
+    carved = {"grette_chiseled_crystal_block.json": ("end", "side")}
+    for fname, slots in carved.items():
+        refs = json.load(open(os.path.join(MODEL_DIR, "block", fname), encoding="utf-8")).get("textures", {})
+        want = {k: NS + ":block/grette_chiseled_crystal_block_side_pulse" for k in slots}
+        if refs != want:
+            problems.append(f"grette: models/block/{fname} must bind the pulse carved side, got {refs}")
+    for folder in ("block", "item"):
+        for fname in sorted(f for f in os.listdir(os.path.join(MODEL_DIR, folder))
+                            if f.startswith("grette_chiseled_crystal_slab") and f.endswith(".json")):
+            refs = json.load(open(os.path.join(MODEL_DIR, folder, fname), encoding="utf-8")).get("textures", {})
+            want = {k: NS + ":block/grette_chiseled_crystal_block_side" for k in refs}
+            if not refs or refs != want:
+                problems.append(f"grette: models/{folder}/{fname} must bind the static carved side, got {refs}")
     cluster = os.path.join(MODEL_DIR, "block", "grette_cluster.json")
     if json.load(open(cluster, encoding="utf-8")).get("render_type") != "cutout_mipped":
         problems.append("grette: grette_cluster.json must keep this line's cutout_mipped render type")
-    print(f"grette: {len(blocks)} block/item pairs (24 building + 8 growth), {len(materials)} materials,"
-          f" {len(building_recipes)} building recipes, {tiled_models} tiled models, vanilla shape tags,"
-          f" loot predicates and Forge tags checked")
+    print(f"grette: {len(blocks - GRETTE_STAGED)} active block/item pairs (4 building + 8 growth),"
+          f" {len(GRETTE_STAGED)} staged variants kept on disk, {len(materials)} materials,"
+          f" {len(building_recipes)} building recipes, {bound_models} AE2-bound stair/wall models,"
+          f" vanilla shape tags, loot predicates and Forge tags checked")
 
 
 def check_cold_content():
@@ -1965,10 +2046,11 @@ def check_emi_integration():
                    "NeoECOAEEmiPlugin.MULTIBLOCK", "new MultiblockEmiRecipe(SimplifyStorageDefinition.L1)",
                    "new MultiblockEmiRecipe(SimplifyComputationDefinition.L1)",
                    "new MultiblockEmiRecipe(SimplifyCraftingDefinition.L1)",
-                   'id("processor_assembler")', 'id("ec9_processor_assembler")',
-                   "ProcessorAssemblerRecipes.derived"):
+                   'id("processor_assembler")', 'id("ec9_processor_assembler")'):
         if needle not in plugin:
             problems.append(f"EMI: plugin lost {needle}")
+    if "ProcessorAssemblerRecipes.derived(" in plugin:
+        problems.append("EMI: plugin must not add derived recipes twice - the reload listener injects them")
     if "extends " in plugin:
         problems.append("EMI: plugin extends a third-party class - Forge would force-load it without EMI")
     recipe = java("integration/emi/ProcessorAssemblerEmiRecipe.java")
@@ -2123,6 +2205,365 @@ def check_assembler_progress_and_speed():
     print("assembler progress bar, speed-card allowances and animation renderer checked")
 
 
+def check_derived_processor_recipes():
+    """1.21.1 injects inscriber-derived processor recipes into the manager on TagsUpdatedEvent
+    (SERVER_DATA_LOAD), after tags bind but before the recipe packet goes out. That single set is
+    what the L1 assembler, EC9, eco's L1 workstation card and JEI/EMI all consume; deriving only
+    for EC9 in the viewers leaves the L1 workstation without those recipes."""
+    rel = "recipe/ProcessorAssemblerRecipeReloadListener.java"
+    path = os.path.join(JAVA_DIR, *rel.split("/"))
+    if not os.path.isfile(path):
+        problems.append(f"missing {rel}")
+    else:
+        listener = java_without_comments(open(path, encoding="utf-8").read())
+        for token in ("TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD",
+                      "AddReloadListenerEvent", "event.getServerResources()",
+                      "ServerLifecycleHooks.getCurrentServer()", "ServerAboutToStartEvent",
+                      "ProcessorAssemblerRecipes.derivedRecipes(manager)",
+                      "manager.replaceRecipes(recipes)"):
+            if token not in listener:
+                problems.append(f"{rel}: missing {token}")
+    main_java = java_without_comments(open(os.path.join(JAVA_DIR, "Prototype1201.java"), encoding="utf-8").read())
+    for hook in ("ProcessorAssemblerRecipeReloadListener::onAddReloadListener",
+                 "ProcessorAssemblerRecipeReloadListener::onTagsUpdated",
+                 "ProcessorAssemblerRecipeReloadListener::onServerAboutToStart"):
+        if hook not in main_java:
+            problems.append(f"Prototype1201: {hook} not registered")
+    recipes = java_without_comments(open(os.path.join(JAVA_DIR, "recipe", "ProcessorAssemblerRecipes.java"),
+                                         encoding="utf-8").read())
+    for token in ("derivedRecipes(RecipeManager manager)", '"derived/inscriber/"',
+                  "inscribedFrom.putIfAbsent", "ambiguous", "getCount() != 1"):
+        if token not in recipes:
+            problems.append(f"ProcessorAssemblerRecipes: missing {token}")
+    support = java_without_comments(open(os.path.join(JAVA_DIR, "registration",
+                                                      "ProcessorAssemblyWorkstationSupport.java"),
+                                         encoding="utf-8").read())
+    if '!id.getPath().startsWith("ec9_processor_assembler/")' not in support:
+        problems.append("ProcessorAssemblyWorkstationSupport: isL1Recipe must admit derived/inscriber ids")
+    for plugin in ("integration/jei/NeoECOPrototype1201JeiPlugin.java",
+                   "integration/emi/NeoECOPrototype1201EmiPlugin.java"):
+        text = java_without_comments(open(os.path.join(JAVA_DIR, *plugin.split("/")), encoding="utf-8").read())
+        if "ProcessorAssemblerRecipes.derived(" in text:
+            problems.append(f"{plugin}: must not add derived recipes twice - the reload listener injects them")
+    print("inscriber-derived recipes injected into the manager for L1/EC9/workstation checked")
+
+
+def check_singularity_tooltip():
+    """1.21.1's singularity cell hover text states rate, not-started, stock, total grown, elapsed
+    and a Shift hint for exact ticks. The 1.20.1 port originally kept only the stock line."""
+    keys = ("singularity_rate", "singularity_rate_named", "singularity_not_started",
+            "singularity_stock", "singularity_total", "singularity_elapsed",
+            "singularity_elapsed_ticks", "singularity_shift_hint")
+    for loc in ("en_us", "zh_cn"):
+        ours = json.load(open(os.path.join(ASSET_DIR, "lang", loc + ".json"), encoding="utf-8"))
+        ref = json.load(open(os.path.join("F:/neoecoSimplify/src/main/resources/assets/neoecoprototype/lang",
+                                          loc + ".json"), encoding="utf-8"))
+        for key in keys:
+            full = "tooltip." + NS + "." + key
+            expected = ref.get("tooltip.neoecoprototype." + key)
+            if expected is None or ours.get(full) != expected:
+                problems.append(f"{loc}: {full} differs from 1.21.1 ({ours.get(full)!r} vs {expected!r})")
+    java = java_without_comments(open(os.path.join(JAVA_DIR, "items", "SimplifySingularityCellItem.java"),
+                                      encoding="utf-8").read())
+    for token in ("singularity_rate", "singularity_not_started", "singularity_stock",
+                  "singularity_total", "singularity_elapsed", "singularity_elapsed_ticks",
+                  "singularity_shift_hint", "formatTicks", "batchesProduced",
+                  "Screen.hasShiftDown()", "FMLEnvironment.dist"):
+        if token not in java:
+            problems.append(f"SimplifySingularityCellItem: tooltip lost {token}")
+    print("singularity cell hover text matches 1.21.1 in both languages checked")
+
+
+def check_tooltip_handler():
+    """1.21.1's SimplifyTooltipHandler displays .desc lines through ItemTooltipEvent, including the
+    purple creative migration drive line. This line had the language keys but no handler at all."""
+    handler = os.path.join(JAVA_DIR, "tooltip", "SimplifyTooltipHandler.java")
+    if not os.path.isfile(handler):
+        problems.append("missing tooltip/SimplifyTooltipHandler.java")
+    else:
+        text = java_without_comments(open(handler, encoding="utf-8").read())
+        for token in ("ItemTooltipEvent", "BuiltInRegistries.ITEM.getKey", "TooltipLines.split",
+                      "NAME_THEME_TIER_L9", "migration_drive_creative", "ChatFormatting.BLUE",
+                      "simplify_structure_expansion_card"):
+            if token not in text:
+                problems.append(f"SimplifyTooltipHandler: missing {token}")
+    client = java_without_comments(open(os.path.join(JAVA_DIR, "Prototype1201Client.java"), encoding="utf-8").read())
+    if "SimplifyTooltipHandler::onItemTooltip" not in client:
+        problems.append("Prototype1201Client: ItemTooltipEvent listener not registered")
+    if ("EventPriority.LOWEST" not in client
+            or "SimplifyTooltipHandler::onItemTooltipFont" not in client
+            or "onItemTooltipFont" not in text):
+        problems.append("the empty onItemTooltipFont stub must stay registered at LOWEST as the guard anchor")
+    # 1.21.1's final call on issue #24 (2026-12-31): the Unicode-font unification experiment was removed
+    # outright. The guard forbids its revival, mirroring TooltipFontRemovalTest upstream.
+    for name in ("TooltipFontStyle.java", "TooltipTypography.java"):
+        if os.path.isfile(os.path.join(JAVA_DIR, "tooltip", name)):
+            problems.append(f"tooltip/{name} must stay deleted (1.21.1 removed the font experiment)")
+    folder = os.path.join(JAVA_DIR, "tooltip")
+    for name in os.listdir(folder):
+        if name.endswith(".java"):
+            body = java_without_comments(open(os.path.join(folder, name), encoding="utf-8").read())
+            for token in ("withFont(", "minecraft:uniform", "TooltipFontStyle", "TooltipTypography"):
+                if token in body:
+                    problems.append(f"tooltip/{name}: font rewrite token {token} must not return")
+    if "tooltip.set(" in text:
+        problems.append("SimplifyTooltipHandler: onItemTooltipFont must stay an empty stub (no tooltip.set)")
+    keys = [
+        "item.neoecoprototype.pigmee_storage_cell.desc",
+        "item.neoecoprototype.pigmee_storage_matrix_housing.desc",
+        "item.neoecoprototype.simplify_concrete_storage_cell.desc",
+        "item.neoecoprototype.all_items_creative_cell.desc",
+        "item.neoecoprototype.pattern_generator.desc",
+        "item.neoecoprototype.simplify_small_bulk_storage_cell.desc",
+        "item.neoecoprototype.simplify_storage_component_4m.desc",
+        "item.neoecoprototype.backup_drive.desc",
+        "item.neoecoprototype.migration_drive_creative.desc",
+        "item.neoecoprototype.not_implemented",
+        "item.neoecoprototype.fumo_doll_yang120_cpu.desc",
+        "item.neoecoprototype.simplify_crafting_unit.desc",
+        "item.neoecoprototype.simplify_stonecutting_assembler.desc",
+        "item.neoecoprototype.ec9_processor_assembler.desc",
+        "item.neoecoprototype.simplify_storage_interface.desc",
+        "item.neoecoprototype.simplify_computation_interface.desc",
+        "item.neoecoprototype.simplify_crafting_interface.desc",
+        "item.neoecoprototype.simplify_structure_expansion_card.desc",
+        "card.neoecoprototype.expansion.bagged",
+        "card.neoecoprototype.expansion.bagged_dropped",
+        "card.neoecoprototype.expansion.upgraded",
+        "card.neoecoprototype.migration.upgraded",
+    ]
+    for loc in ("en_us", "zh_cn"):
+        ours = json.load(open(os.path.join(ASSET_DIR, "lang", loc + ".json"), encoding="utf-8"))
+        ref = json.load(open(os.path.join("F:/neoecoSimplify/src/main/resources/assets/neoecoprototype/lang",
+                                          loc + ".json"), encoding="utf-8"))
+        for key in keys:
+            full = key.replace("neoecoprototype.", NS + ".")
+            if ours.get(full) != ref.get(key):
+                problems.append(f"{loc}: {full} differs from 1.21.1")
+    # The expansion card follows 1.21.1's short grouped-line layout (yellow [Group] headers, no §),
+    # but its last two lines describe this line's actual behaviour: old blocks go back to inventory
+    # and the card is never consumed, unlike 1.21.1's staged drive backup.
+    for loc in ("en_us", "zh_cn"):
+        ours = json.load(open(os.path.join(ASSET_DIR, "lang", loc + ".json"), encoding="utf-8"))
+        card = ours.get("item." + NS + ".simplify_structure_expansion_card.desc", "")
+        lines = card.split("\n")
+        if "\u00a7" in card or len(lines) < 12 or not any(l.startswith("[") for l in lines):
+            problems.append(f"{loc}: expansion card desc lost its short [Group] line layout")
+    # Every key the handler can ask for must exist in both languages.
+    text = java_without_comments(open(handler, encoding="utf-8").read()) if os.path.isfile(handler) else ""
+    if 'line.startsWith("[")' not in text:
+        problems.append("SimplifyTooltipHandler: lost the [Group] header colouring branch")
+    for key in sorted(set(re.findall(r'"item\.' + re.escape(NS) + r'\.[a-z0-9_.]+"', text))):
+        for loc in ("en_us", "zh_cn"):
+            ours = json.load(open(os.path.join(ASSET_DIR, "lang", loc + ".json"), encoding="utf-8"))
+            if key.strip('"') not in ours:
+                problems.append(f"{loc}: handler asks for missing {key}")
+    print(f"ItemTooltipEvent description handler and {len(keys)} language lines checked")
+
+
+def check_aluminum_armor():
+    """The aluminium/alloy armour sets ported from 1.21.1's d9f1c450d. 1.20.1 has no armour-material
+    registry, so the material is an anonymous interface impl whose getName() feeds Forge's default
+    getArmorTexture formatting - the layer PNGs must sit exactly at <modid>:textures/models/armor/.
+    Mirrors upstream's AluminumArmorContractTest: figures, ingredients, textures, tags and lang."""
+    armor = java_without_comments(open(os.path.join(JAVA_DIR, "items", "AluminumArmor.java"),
+                                       encoding="utf-8").read())
+    for token in ("ALUMINUM_DEFENSE", "ALUMINUM_ALLOY_DEFENSE", "durabilityMultiplier",
+                  "ENCHANTMENT_VALUE = 14", "BASE_DURABILITY", "getDurabilityForType",
+                  "c\", \"ingots/aluminum", "c\", \"ingots/aluminum_alloy",
+                  "Prototype1201.MOD_ID + \":\" + spec.prefix()"):
+        if token not in armor:
+            problems.append(f"AluminumArmor: missing {token}")
+    reg = java_without_comments(open(os.path.join(JAVA_DIR, "Registration.java"), encoding="utf-8").read())
+    pieces = ("helmet", "chestplate", "leggings", "boots")
+    for prefix in ("aluminum", "aluminum_alloy"):
+        for piece in pieces:
+            if f'ITEMS.register("{prefix}_{piece}"' not in reg:
+                problems.append(f"Registration: missing {prefix}_{piece} registration")
+        if f'"{prefix}_alloy"' in reg and prefix == "aluminum":
+            problems.append("Registration: plain aluminum must not collide with the alloy ids")
+    figures = {"aluminum": (2, 6, 5, 2, 15), "aluminum_alloy": (3, 7, 6, 3, 30)}
+    model_dir = os.path.join(ASSET_DIR, "models", "item")
+    tex_item = os.path.join(ASSET_DIR, "textures", "item")
+    tex_armor = os.path.join(ASSET_DIR, "textures", "models", "armor")
+    data = os.path.join(RES, "data")
+    for prefix, (h, c, l, b, mult) in figures.items():
+        source = {
+            "helmet": h, "chestplate": c, "leggings": l, "boots": b,
+        }
+        if f"{mult}" not in armor:
+            problems.append(f"AluminumArmor: {prefix} durability multiplier {mult} not stated")
+        for piece in pieces:
+            recipe = f"data/{NS}/recipes/{prefix}_{piece}.json"
+            body = json.load(open(os.path.join(RES, recipe), encoding="utf-8")) if os.path.isfile(
+                os.path.join(RES, recipe)) else None
+            if body is None:
+                problems.append(f"missing {recipe}")
+                continue
+            result = body.get("result", {})
+            if result.get("item") != f"{NS}:{prefix}_{piece}":
+                problems.append(f"{recipe}: wrong result id")
+            if body.get("type") == "minecraft:crafting_shaped":
+                if json.dumps(body).find("c:ingots/aluminum") < 0:
+                    problems.append(f"{recipe}: shaping must use the aluminium ingot tag")
+            elif body.get("type") == "minecraft:smithing_transform":
+                if body.get("template", {}).get("item") != "neoecoae:aluminum_alloy_upgrade_smithing_template" \
+                        or body.get("base", {}).get("item") != f"{NS}:aluminum_{piece}":
+                    problems.append(f"{recipe}: wrong smithing template or base")
+            else:
+                problems.append(f"{recipe}: unexpected recipe type {body.get('type')}")
+            for path in (os.path.join(model_dir, f"{prefix}_{piece}.json"),
+                         os.path.join(tex_item, f"{prefix}_{piece}.png")):
+                if not os.path.isfile(path):
+                    problems.append(f"missing armour asset {path}")
+        for layer in (1, 2):
+            png = os.path.join(tex_armor, f"{prefix}_layer_{layer}.png")
+            if not os.path.isfile(png):
+                problems.append(f"missing armour layer sprite {png}")
+    for slot, member in (("chest", "chestplate"), ("foot", "boots"), ("head", "helmet"), ("leg", "leggings")):
+        tag = f"data/minecraft/tags/items/{slot}_armor.json"
+        path = os.path.join(RES, tag)
+        if not os.path.isfile(path):
+            problems.append(f"missing {tag}")
+        else:
+            body = json.load(open(path, encoding="utf-8"))
+            for prefix in ("aluminum", "aluminum_alloy"):
+                if f"{NS}:{prefix}_{member}" not in body.get("values", []):
+                    problems.append(f"{tag}: missing {prefix}_{member}")
+    alloy = os.path.join(RES, "data/c/tags/items/ingots/aluminum_alloy.json")
+    if not os.path.isfile(alloy) or "#forge:ingots/aluminum_alloy" not in open(alloy, encoding="utf-8").read():
+        problems.append("c:ingots/aluminum_alloy must bridge to #forge:ingots/aluminum_alloy")
+    for loc in ("zh_cn", "en_us"):
+        lang = json.load(open(os.path.join(LANG_DIR, loc + ".json"), encoding="utf-8"))
+        for prefix in ("aluminum", "aluminum_alloy"):
+            for piece in pieces:
+                key = f"item.{NS}.{prefix}_{piece}"
+                if key not in lang:
+                    problems.append(f"{loc}: missing armour name {key}")
+    print("aluminum and aluminum-alloy armour sets: 8 items, 8 recipes, 4 tags, 12 sprites checked")
+
+
+def check_pigmee_crossover():
+    """The pigmeecraft crossover family ported from 1.21.1's 68404c7c5: the pigmee matrix joins AE2's
+    native drive through two cell-handler bridges and three mixins, the portable matrix rides AE2's
+    portable item cell, and the pigmee assembler is a Family.PIGMEE machine with no upgrade column."""
+    items_dir = os.path.join(JAVA_DIR, "items")
+    for name, tokens in (
+        ("PigmeeStorageCellItem.java", ("INativeMEStorageRestrictedItem", "isNativeMEStorageRestricted",
+                                        "PigmeePink.COLOR")),
+        ("PigmeePortableStorageCellItem.java", ("BATTERY_AE = 2500.0", "StorageTier.SIZE_1K",
+                                                "GOLDEN_CARROT", "PIGMEE_COLOR = 0xFF55FF")),
+        ("PigmeeNativeDriveCellHandler.java", ("StorageCells.addCellHandler", "ECOStorageCells.getCellInventory")),
+        ("PigmeePortableEcoCellHandler.java", ("ECOStorageCells.register", "new ECOStorageCell(stack, saveProvider)")),
+        ("PigmeeDisassemblySound.java", ("PIG_DEATH", "0.5F, 1.2F")),
+    ):
+        path = os.path.join(items_dir, name)
+        if not os.path.isfile(path):
+            problems.append(f"missing items/{name}")
+            continue
+        body = java_without_comments(open(path, encoding="utf-8").read())
+        for token in tokens:
+            if token not in body:
+                problems.append(f"items/{name}: missing {token}")
+    pink = java_without_comments(open(os.path.join(JAVA_DIR, "tooltip", "PigmeePink.java"),
+                                      encoding="utf-8").read())
+    for token in ("ChatFormatting.LIGHT_PURPLE", 'List.of("\\u732a\\u54aa", "Pigmee")'):
+        if token not in pink:
+            problems.append(f"tooltip/PigmeePink: missing {token}")
+    mixins_path = os.path.join(RES, "neoecoprototype1201.mixins.json")
+    mixins = json.load(open(mixins_path, encoding="utf-8")).get("mixins", [])
+    for name in ("PigmeeDisassemblySoundMixin", "PigmeePortableCellEcoInterfaceMixin",
+                 "PigmeeStorageCellEcoBridgeMixin"):
+        if name not in mixins:
+            problems.append(f"mixins.json: missing {name}")
+    be = java_without_comments(open(os.path.join(JAVA_DIR, "blockentity", "crafting",
+                                                 "SimplifyStonecuttingAssemblerBlockEntity.java"),
+                                    encoding="utf-8").read())
+    for token in ("L1, EC9, PIGMEE", "PIGMEE_MAX_RUNS_PER_CYCLE = 1", "PIGMEE_CYCLE_TICKS = 30 * 20",
+                  "UpgradeInventories.empty()", "public Family getFamily()"):
+        if token not in be:
+            problems.append(f"SimplifyStonecuttingAssemblerBlockEntity: missing {token}")
+    screen = java_without_comments(open(os.path.join(JAVA_DIR, "client", "ProcessorAssemblerScreen.java"),
+                                        encoding="utf-8").read())
+    if "pigmee_processor_assembler.json" not in screen or "DEFAULT_STYLE" not in screen:
+        problems.append("ProcessorAssemblerScreen: the pigmee pink style mapping is missing")
+    reg = java_without_comments(open(os.path.join(JAVA_DIR, "Registration.java"), encoding="utf-8").read())
+    for token in ("NAME_THEME_PIGMEE = 0xFFFF55FF", "isLoaded(\"pigmeecraft\")",
+                  '"pigmee_portable_storage_cell"', "output.accept(PIGMEE_PORTABLE_STORAGE_CELL.get())"):
+        if token not in reg:
+            problems.append(f"Registration: missing {token}")
+    # The gated recipes must be forge:conditional wrappers, not bare forge:conditions keys.
+    for name in ("pigmee_portable_storage_cell", "pigmee_processor_assembler"):
+        path = os.path.join(RES, "data", NS, "recipes", name + ".json")
+        data = json.load(open(path, encoding="utf-8")) if os.path.isfile(path) else None
+        if data is None:
+            problems.append(f"missing recipes/{name}.json")
+        elif data.get("type") != "forge:conditional":
+            problems.append(f"recipes/{name}.json: gated ids must sit in a forge:conditional wrapper")
+    # The portable matrix is deliberately undisassemblable on both lines.
+    if NS + ":pigmee_portable_storage_cell" not in UNDISASSEMBLABLY:
+        problems.append("pigmee_portable_storage_cell belongs in UNDISASSEMBLABLY (1.21.1 ships no table)")
+    print("pigmee crossover: portable matrix, drive bridges, 3 mixins and the pink assembler checked")
+
+
+def check_cross_tick_migration():
+    """Ascension disks replace a formed host over 40 ticks through eco 20.5.11's
+    ECOMultiblockReplacement session, so eco's own isMultiblockReplacementInProgress guards freeze
+    host state and part appearance without any migration-freeze mixins on this line."""
+    manager = os.path.join(JAVA_DIR, "items", "MigrationManager.java")
+    if not os.path.isfile(manager):
+        problems.append("missing items/MigrationManager.java")
+        return
+    text = java_without_comments(open(manager, encoding="utf-8").read())
+    for token in ("DURATION_TICKS = 40", "ECOMultiblockReplacement.begin", "session.replace",
+                  "session.close", "SavedData", "CHUNK_TICKET", "markDriveAppearanceDirty",
+                  "matchTierUpTo", "removeContents(level, anchor)",
+                  "removeContents(level, step.pos)"):
+        if token not in text:
+            problems.append(f"MigrationManager: missing {token}")
+    card = java_without_comments(open(os.path.join(JAVA_DIR, "items",
+                                                   "SimplifyStructureExpansionCardItem.java"),
+                                      encoding="utf-8").read())
+    for token in ("MigrationManager.start", "static final class Owed", "BackupDriveItem.wearTier",
+                  "BackupDriveItem.oweShell", "movedBlockRefunds", "rescueContents", "takeOut",
+                  "public static boolean hasCraftingWork(MultiBlockBuildController.Host host)",
+                  "getRunningBatchCount()", "getLocalRunningThreadCount()", "getActiveCPUCount()",
+                  "card.neoecoprototype1201.expansion.crafting_busy",
+                  "Map<BlockPos, List<ItemStack>> contents = rescueContents(swap.moved(), level, pos, false);",
+                  "ECOFluidInputHatchBlockEntity hatch"):
+        if token not in card:
+            problems.append(f"SimplifyStructureExpansionCardItem: missing {token}")
+    # A formed host with a running crafting batch or active computation CPU must refuse the upgrade;
+    # the refusal line is the 1.21.1 text verbatim in both languages.
+    for loc in ("zh_cn", "en_us"):
+        ours = json.load(open(os.path.join(LANG_DIR, loc + ".json"), encoding="utf-8"))
+        ref = json.load(open(os.path.join("F:/neoecoSimplify/src/main/resources/assets/neoecoprototype/lang",
+                                          loc + ".json"), encoding="utf-8"))
+        key = "card." + NS + ".expansion.crafting_busy"
+        if ours.get(key) != ref.get("card.neoecoprototype.expansion.crafting_busy"):
+            problems.append(f"{loc}: {key} differs from 1.21.1")
+    drive = java_without_comments(open(os.path.join(JAVA_DIR, "items",
+                                                    "SimplifyMigrationDriveItem.java"),
+                                       encoding="utf-8").read())
+    for token in ("targetTierColor", "swapRewards"):
+        if token not in drive:
+            problems.append(f"SimplifyMigrationDriveItem: missing {token}")
+    backup = java_without_comments(open(os.path.join(JAVA_DIR, "items", "BackupDriveItem.java"),
+                                        encoding="utf-8").read())
+    if "wearTier(ItemStack bag, int colour)" not in backup:
+        problems.append("BackupDriveItem: missing wearTier")
+    main = java_without_comments(open(os.path.join(JAVA_DIR, "Prototype1201.java"),
+                                      encoding="utf-8").read())
+    for token in ("MigrationManager.clearSessions", "MigrationManager.tick", "MigrationManager.discard"):
+        if token not in main:
+            problems.append(f"Prototype1201: missing {token}")
+    mixins = json.load(open(os.path.join(RES, "neoecoprototype1201.mixins.json"), encoding="utf-8"))
+    for name in mixins.get("mixins", []):
+        if "Migration" in name:
+            problems.append(f"migration freeze mixin {name} should not be needed with eco 20.5.11")
+    print("cross-tick migration wave, eco replacement session and Owed bag checked")
+
+
 def check_screen_styles():
     """AEBaseScreen.<init> calls WidgetContainer.add("verticalToolbar", ...) unconditionally,
     which throws IllegalStateException when the style lacks that widget. AE2's own styles inherit
@@ -2242,6 +2683,15 @@ def check_three_families():
             problems.append(f"recipes/{name}.json: wrong shaped result")
         if not os.path.isfile(os.path.join(DATA, "loot_tables", "blocks", name + ".json")):
             problems.append(f"loot_tables/blocks/{name}.json missing")
+    # 1.21.1's 891e04de4: body_east's inner west face must bind the opaque drive_inside slot, never the
+    # cutout details layer - a cutout inner wall plus the culled down face shows the floor through the slot.
+    chest_base = j(f"src/main/resources/assets/{NS}/models/block/energized_me_chest_base.json")
+    if chest_base:
+        for element in chest_base.get("elements", []):
+            if element.get("name") == "body_east":
+                west = element.get("faces", {}).get("west", {}).get("texture")
+                if west != "#4":
+                    problems.append("energized_me_chest_base body_east west must bind opaque #4, not #details")
 
     # 3. Comet ecosystem: structure, cold field, core, dissociator and its recipe type.
     config = open(os.path.join(JAVA_DIR, "config", "NeoECOPrototypeServerConfig.java"),
@@ -2259,9 +2709,13 @@ def check_three_families():
     set_ok = j(f"src/main/resources/data/{NS}/worldgen/structure_set/cryotheum_meteorite.json")
     if set_ok and set_ok.get("structures", [{}])[0].get("structure") != NS + ":cryotheum_meteorite":
         problems.append("worldgen/structure_set/cryotheum_meteorite.json: wrong structure id")
-    sighting = j(f"src/main/resources/data/{NS}/advancement/meteorite_sighting.json")
-    if sighting and sighting.get("display", {}).get("icon", {}).get("item") != NS + ":meteorite_core":
-        problems.append("advancement/meteorite_sighting.json: 1.20.1 expects display.icon.item")
+    sighting = j(f"src/main/resources/data/{NS}/advancements/meteorite_sighting.json")
+    if not sighting:
+        # The award code in MeteoriteColdField silently no-ops when this file is absent, so a
+        # missing JSON must fail loudly instead of hiding behind the old `if sighting` guard.
+        problems.append("advancements/meteorite_sighting.json missing (寒星掠影 award would no-op)")
+    elif sighting.get("display", {}).get("icon", {}).get("item") != NS + ":meteorite_core":
+        problems.append("advancements/meteorite_sighting.json: 1.20.1 expects display.icon.item")
     dissociation = j(f"src/main/resources/data/{NS}/recipes/dissociation/meteorite_core.json")
     if dissociation and (dissociation.get("type") != NS + ":dissociation"
                          or len(dissociation.get("products", {})) != 12
@@ -2306,6 +2760,12 @@ def main():
     check_optional_integration_isolation()
     check_three_families()
     check_assembler_progress_and_speed()
+    check_derived_processor_recipes()
+    check_singularity_tooltip()
+    check_tooltip_handler()
+    check_cross_tick_migration()
+    check_aluminum_armor()
+    check_pigmee_crossover()
     check_screen_styles()
     nodes = sorted(f for f in os.listdir(ADV_DIR) if f.endswith(".json"))
     for name in nodes:

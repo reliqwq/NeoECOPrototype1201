@@ -81,10 +81,30 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
     private static final double[] SPEED_TAX = {1.0, 1.3, 1.7, 2.0, 2.5, 5.0, 10.0};
     /** The L1 cycle is three times as long as the EC9's, as on the 1.21.1 line. */
     private static final double L1_PROGRESS_FACTOR = 1.0D / 3.0D;
+    /** The pigmee machine runs exactly one set per cycle and nothing more. */
+    public static final int PIGMEE_MAX_RUNS_PER_CYCLE = 1;
+    /**
+     * The pigmee machine takes no speed cards at all: its GUI carries no upgrade column (AE2 widens the
+     * window for one and our 176-wide background has no strip there, which showed the panel floating on
+     * the world), so the cycle is a flat 30 s = {@value #PIGMEE_CYCLE_TICKS} ticks.
+     */
+    static final int PIGMEE_CYCLE_TICKS = 30 * 20;
+    /** The pigmee machine draws a flat 10 AE per running tick, the base of AE2's own curve. */
+    static final double PIGMEE_POWER_PER_TICK = 10.0;
+
+    /** Progress units per tick for a pigmee cycle: 100 spread over the flat 600-tick clock. */
+    static double pigmeeProgressPerTick() {
+        return 100.0 / PIGMEE_CYCLE_TICKS;
+    }
 
     /** Which half of the split recipe family this machine answers. */
     public enum Family {
-        L1, EC9
+        L1, EC9, PIGMEE
+    }
+
+    /** Which flavour of the shared machine this instance is; the screen picks its style by it. */
+    public Family getFamily() {
+        return family;
     }
 
     private final AppEngInternalInventory previewInventory = new AppEngInternalInventory(this, GRID_SLOTS);
@@ -124,9 +144,15 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
         this.family = family;
         var machineItem = family == Family.EC9
                 ? ModRegistration.EC9_PROCESSOR_ASSEMBLER_BLOCK.get()
-                : ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get();
-        this.upgrades = UpgradeInventories.forMachine(machineItem,
-                family == Family.EC9 ? EC9_UPGRADE_SLOTS : LEGACY_UPGRADE_SLOTS, this::saveChanges);
+                : family == Family.PIGMEE
+                        ? ModRegistration.PIGMEE_ASSEMBLER_BLOCK.get()
+                        : ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get();
+        // The pigmee machine accepts no upgrades at all: an empty inventory registers no UPGRADE slots,
+        // so its GUI shows no upgrade column and no card can ever go in.
+        this.upgrades = family == Family.PIGMEE
+                ? UpgradeInventories.empty()
+                : UpgradeInventories.forMachine(machineItem,
+                        family == Family.EC9 ? EC9_UPGRADE_SLOTS : LEGACY_UPGRADE_SLOTS, this::saveChanges);
         getMainNode().setVisualRepresentation(machineItem)
                 .setIdlePowerUsage(10.0)
                 .addService(IGridTickable.class, this);
@@ -267,7 +293,15 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
         IEnergyService energy = grid == null ? null : grid.getEnergyService();
         double drawn = energy == null ? 0 : energy.extractAEPower(
                 (double) ticksSinceLastCall * rate * tax, Actionable.MODULATE, PowerMultiplier.CONFIG);
-        progress += (drawn / tax) * (family == Family.L1 ? L1_PROGRESS_FACTOR : 1.0D);
+        if (family == Family.PIGMEE) {
+            // The pigmee machine keeps AE2's base 10 AE/tick draw but stretches one run over its own
+            // slower clock: a flat 30 s (600 ticks), no speed cards. The extracted AE counts powered
+            // ticks, so a power-starved grid earns proportionally fewer ticks just like the families.
+            int poweredTicks = (int) (drawn / PIGMEE_POWER_PER_TICK);
+            progress += poweredTicks * pigmeeProgressPerTick();
+        } else {
+            progress += (drawn / tax) * (family == Family.L1 ? L1_PROGRESS_FACTOR : 1.0D);
+        }
         if (progress >= 100) {
             completeJob();
         }
@@ -390,7 +424,7 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
         try {
             long cap = family == Family.EC9
                     ? NeoECOPrototypeServerConfig.processorAssemblerMaxRunsPerCycle()
-                    : L1_MAX_RUNS_PER_CYCLE;
+                    : family == Family.PIGMEE ? PIGMEE_MAX_RUNS_PER_CYCLE : L1_MAX_RUNS_PER_CYCLE;
             long runs = cap;
             for (ItemStack stack : held) {
                 if (!stack.isEmpty()) {
@@ -484,7 +518,7 @@ public class SimplifyStonecuttingAssemblerBlockEntity extends AENetworkInvBlockE
         long runs = SimplifyAssemblerJob.requestedRuns(pattern, recipe);
         int runCap = family == Family.EC9
                 ? NeoECOPrototypeServerConfig.processorAssemblerMaxRunsPerCycle()
-                : L1_MAX_RUNS_PER_CYCLE;
+                : family == Family.PIGMEE ? PIGMEE_MAX_RUNS_PER_CYCLE : L1_MAX_RUNS_PER_CYCLE;
         if (runs <= 0 || runs > runCap) {
             logRefusal(pattern, family == Family.EC9
                     ? "样板请求 " + runs + " 份，超过 processor_assembler_max_runs_per_cycle=" + runCap

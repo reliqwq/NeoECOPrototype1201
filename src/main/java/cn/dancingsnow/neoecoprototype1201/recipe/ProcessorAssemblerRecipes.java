@@ -9,16 +9,21 @@ import appeng.recipes.handlers.InscriberProcessType;
 import appeng.recipes.handlers.InscriberRecipe;
 import cn.dancingsnow.neoecoprototype1201.Registration;
 import cn.dancingsnow.neoecoprototype1201.config.NeoECOPrototypeServerConfig;
+import cn.dancingsnow.neoecoprototype1201.Prototype1201;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,10 +35,10 @@ import java.util.stream.Collectors;
  * and each printed part stands for the material that was inscribed into it, so the printed part is replaced
  * by its own input.
  *
- * <p>The 1.20.1 shape of the 1.21.1 helper. Two differences, both measured: {@code RecipeManager
- * .getAllRecipesFor} answers a plain {@code List<Recipe>} on this line (there is no {@code RecipeHolder}
- * before 1.20.2), and the derivation is unconditional - this line has no config file at all yet, so there
- * is no switch to read, and the shipped default upstream is on.</p>
+ * <p>The 1.20.1 shape of the 1.21.1 helper: {@code RecipeManager.getAllRecipesFor} answers a plain
+ * {@code List<Recipe>} and there is no {@code RecipeHolder} before 1.20.2. Derived recipes are also
+ * injected into the manager once tags are bound (see {@link ProcessorAssemblerRecipeReloadListener}), so
+ * the L1 assembler, the EC9 assembler and eco's L1 workstation module all see the very same recipe set.</p>
  */
 public final class ProcessorAssemblerRecipes {
     private ProcessorAssemblerRecipes() {
@@ -44,30 +49,66 @@ public final class ProcessorAssemblerRecipes {
      * authored from this same rule, so without this they would each be listed twice.
      */
     public static List<ProcessorAssemblerRecipe> derived(Level level, List<ProcessorAssemblerRecipe> existing) {
-        List<InscriberRecipe> inscriber = level.getRecipeManager().getAllRecipesFor(AERecipeTypes.INSCRIBER);
+        return derive(level.getRecipeManager(), existing).stream()
+                .map(DerivedRecipe::recipe).toList();
+    }
 
-        // printed part -> the material inscribed into it
+    /**
+     * Injectable derived recipes with stable ids, matching 1.21.1's {@code derivedHolders}. Called after
+     * registry tags are bound so tag ingredients never cache empty-tag barrier placeholders.
+     */
+    public static List<Recipe<?>> derivedRecipes(RecipeManager manager) {
+        List<ProcessorAssemblerRecipe> existing = manager
+                .getAllRecipesFor(Registration.PROCESSOR_ASSEMBLER_TYPE.get());
+        List<Recipe<?>> recipes = new ArrayList<>();
+        for (DerivedRecipe derived : derive(manager, existing)) {
+            ProcessorAssemblerRecipe recipe = derived.recipe();
+            if (recipe.hasItemOutput()
+                    && NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.output().getItem())) {
+                continue;
+            }
+            ResourceLocation sourceId = derived.sourceId();
+            ResourceLocation id = new ResourceLocation(Prototype1201.MOD_ID,
+                    "derived/inscriber/" + sourceId.getNamespace() + "/" + sourceId.getPath());
+            if (manager.byKey(id).isEmpty()) {
+                recipes.add(new ProcessorAssemblerRecipe(id, recipe.ingredients(), recipe.output(),
+                        recipe.fluidResult()));
+            }
+        }
+        return recipes;
+    }
+
+    private static List<DerivedRecipe> derive(RecipeManager manager, List<ProcessorAssemblerRecipe> existing) {
+        List<InscriberRecipe> inscriber = manager.getAllRecipesFor(AERecipeTypes.INSCRIBER);
+
+        // printed part -> the material inscribed into it. Only a one-for-one inscribe recipe can be
+        // unfolded into a material slot; bulk or ambiguous sources have no single whole-number cost.
         Map<Item, Ingredient> inscribedFrom = new HashMap<>();
+        Set<Item> ambiguous = new HashSet<>();
         for (InscriberRecipe recipe : inscriber) {
             if (recipe.getProcessType() != InscriberProcessType.INSCRIBE) {
                 continue;
             }
             ItemStack result = recipe.getResultItem();
-            if (!result.isEmpty()) {
-                inscribedFrom.put(result.getItem(), recipe.getMiddleInput());
+            if (result.isEmpty() || result.getCount() != 1) {
+                continue;
+            }
+            if (inscribedFrom.putIfAbsent(result.getItem(), recipe.getMiddleInput()) != null) {
+                ambiguous.add(result.getItem());
             }
         }
+        ambiguous.forEach(inscribedFrom::remove);
 
         Set<String> covered = existing.stream().map(ProcessorAssemblerRecipes::signature)
                 .collect(Collectors.toSet());
-        List<ProcessorAssemblerRecipe> derived = new ArrayList<>();
+        List<DerivedRecipe> derived = new ArrayList<>();
         for (InscriberRecipe press : inscriber) {
             if (press.getProcessType() != InscriberProcessType.PRESS) {
                 continue;
             }
             List<Ingredient> ingredients = List.of(
                     press.getMiddleInput(), press.getTopOptional(), press.getBottomOptional());
-            // Press-making and dust recipes leave a slot empty; the assembler needs at least three.
+            // Press-making and dust recipes leave a slot empty; the assembler needs exactly three.
             if (ingredients.stream().anyMatch(Ingredient::isEmpty)) {
                 continue;
             }
@@ -77,10 +118,13 @@ public final class ProcessorAssemblerRecipes {
             ProcessorAssemblerRecipe recipe = new ProcessorAssemblerRecipe(
                     press.getId(), simplified, press.getResultItem());
             if (!covered.contains(signature(recipe))) {
-                derived.add(recipe);
+                derived.add(new DerivedRecipe(press.getId(), recipe));
             }
         }
         return derived;
+    }
+
+    private record DerivedRecipe(ResourceLocation sourceId, ProcessorAssemblerRecipe recipe) {
     }
 
     /**

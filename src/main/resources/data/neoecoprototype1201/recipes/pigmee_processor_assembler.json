@@ -1,0 +1,38 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "pigmeecraft"
+        },
+        {
+          "type": "forge:item_exists",
+          "item": "pigmeecraft:pigmee_molecular_assembler"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "key": {
+          "P": {
+            "item": "pigmeecraft:pigmee_molecular_assembler"
+          },
+          "G": {
+            "item": "neoecoprototype1201:simplify_green_crystal_matrix"
+          }
+        },
+        "pattern": [
+          "PPP",
+          "PGP",
+          "PPP"
+        ],
+        "result": {
+          "count": 1,
+          "item": "neoecoprototype1201:pigmee_processor_assembler"
+        }
+      }
+    }
+  ]
+}

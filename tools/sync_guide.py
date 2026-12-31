@@ -67,7 +67,18 @@ def registered_ids():
             m = re.match(r'^(?:block|item)\.' + NS + r'\.([a-z0-9_]+)$', key)
             if m:
                 ids.add(NS + ':' + m.group(1))
-    return (ids - {NS + ':' + x for x in regs['BLOCKS']}) | {NS + ':' + x for x in regs['ITEMS']}
+    # Five decorative grette variants are staged out of registration (GRETTE_FULL_BUILDING_FAMILY =
+    # false) while their lang keys stay on disk for restore; keep the registry proxy honest.
+    staged = {"grette_cut_crystal_block", "grette_cut_crystal_slab", "grette_cut_crystal_stairs",
+              "grette_cut_crystal_wall", "grette_pillar", "grette_pillar_slab", "grette_pillar_stairs",
+              "grette_pillar_wall", "grette_crystal_bricks", "grette_crystal_brick_slab",
+              "grette_crystal_brick_stairs", "grette_crystal_brick_wall",
+              "grette_chiseled_crystal_block", "grette_chiseled_crystal_slab",
+              "grette_chiseled_crystal_stairs", "grette_chiseled_crystal_wall",
+              "grette_smooth_crystal_block", "grette_smooth_crystal_slab",
+              "grette_smooth_crystal_stairs", "grette_smooth_crystal_wall"}
+    return ((ids - {NS + ':' + x for x in regs['BLOCKS']})
+            | {NS + ':' + x for x in regs['ITEMS']}) - {NS + ':' + x for x in staged}
 
 
 OURS = registered_ids()

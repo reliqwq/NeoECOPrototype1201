@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * A disk that moves one finished machine up the tier ladder in place.
  *
@@ -187,20 +189,38 @@ public final class SimplifyMigrationDriveItem extends SimplifyStructureExpansion
     }
 
     /**
-     * The disk comes back empty, and a machine that had grown a mind gives its player the doll - because
-     * eco's host block has no mind to carry over, so that is the one thing the swap really does take away.
-     * Only the one-in-sixteen hosts that grew one can pay it out, or every L1 machine in a base would be a
-     * doll waiting to happen.
+     * A machine that had grown a mind gives its player the doll - because eco's host block has no mind
+     * to carry over, so that is the one thing the swap really does take away. Only the one-in-sixteen
+     * hosts that grew one can pay it out, or every L1 machine in a base would be a doll waiting to happen.
+     * The empty migration drive shell comes back through {@link Owed} when the bag is poured out.
      */
     @Override
-    protected void onSwapped(ServerLevel level, BlockPos pos, ServerPlayer player,
-                              @Nullable BlockEntity previous) {
+    protected List<ItemStack> swapRewards(@Nullable BlockEntity previous, ServerPlayer player) {
         if (player.isCreative()) {
-            return;
+            return List.of();
         }
-        handTo(level, pos, new ItemStack(Registration.MIGRATION_DRIVE_EMPTY.get()), player);
-        if (previous instanceof SimplifyCraftingSystemBlockEntity host && host.hasMind()) {
-            handTo(level, pos, new ItemStack(ModRegistration.FUMO_DOLL_TEDXENON_ITEM.get()), player);
+        return previous instanceof SimplifyCraftingSystemBlockEntity host && host.hasMind()
+                ? List.of(new ItemStack(ModRegistration.FUMO_DOLL_TEDXENON_ITEM.get()))
+                : List.of();
+    }
+
+    /** Colour of the target rung, used for the migration particles and the completion message. */
+    public static int targetTierColor(@Nullable MultiBlockDefinition target) {
+        if (target == NEMultiBlocks.getStorageSystemDefinition(ECOTier.L4)
+                || target == NEMultiBlocks.getComputationSystemDefinition(ECOTier.L4)
+                || target == NEMultiBlocks.getCraftingSystemDefinition(ECOTier.L4)) {
+            return Registration.NAME_THEME_TIER_L4;
         }
+        if (target == NEMultiBlocks.getStorageSystemDefinition(ECOTier.L6)
+                || target == NEMultiBlocks.getComputationSystemDefinition(ECOTier.L6)
+                || target == NEMultiBlocks.getCraftingSystemDefinition(ECOTier.L6)) {
+            return Registration.NAME_THEME_TIER_L6;
+        }
+        if (target == NEMultiBlocks.getStorageSystemDefinition(ECOTier.L9)
+                || target == NEMultiBlocks.getComputationSystemDefinition(ECOTier.L9)
+                || target == NEMultiBlocks.getCraftingSystemDefinition(ECOTier.L9)) {
+            return Registration.NAME_THEME_TIER_L9;
+        }
+        return 0;
     }
 }

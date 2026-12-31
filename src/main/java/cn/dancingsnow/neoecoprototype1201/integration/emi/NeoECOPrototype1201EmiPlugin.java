@@ -61,6 +61,12 @@ public final class NeoECOPrototype1201EmiPlugin implements EmiPlugin {
         registry.addCategory(ec9Category);
         registry.addWorkstation(plainCategory, of(plainAssembler));
         registry.addWorkstation(ec9Category, of(ec9Assembler));
+        // The pigmee machine shares the L1 recipe family, so it sits in the L1 category as a
+        // workstation; gated on the crossover family's registration.
+        if (cn.dancingsnow.neoecoprototype1201.Registration.pigmeeCompatLoaded()) {
+            registry.addWorkstation(plainCategory,
+                    of(ModRegistration.PIGMEE_ASSEMBLER_BLOCK.get().asItem()));
+        }
 
         registry.addCategory(NeoECOAEEmiPlugin.MULTIBLOCK);
         registry.addRecipe(new MultiblockEmiRecipe(SimplifyStorageDefinition.L1));
@@ -82,6 +88,9 @@ public final class NeoECOPrototype1201EmiPlugin implements EmiPlugin {
         if (level == null) {
             return;
         }
+        // Inscriber-derived recipes are already injected into the manager by
+        // ProcessorAssemblerRecipeReloadListener after tags are bound, so showing them again here
+        // would double every derived entry.
         List<ProcessorAssemblerRecipe> declared =
                 level.getRecipeManager().getAllRecipesFor(Registration.PROCESSOR_ASSEMBLER_TYPE.get());
         List<ProcessorAssemblerRecipe> enabled = declared.stream()
@@ -89,14 +98,7 @@ public final class NeoECOPrototype1201EmiPlugin implements EmiPlugin {
                         || !NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.output().getItem()))
                 .toList();
         addRecipes(registry, plainCategory, enabled);
-        List<ProcessorAssemblerRecipe> ec9 = new ArrayList<>(enabled);
-        if (NeoECOPrototypeServerConfig.DERIVE_PROCESSOR_RECIPES_FROM_INSCRIBER.get()) {
-            ec9.addAll(ProcessorAssemblerRecipes.derived(level, declared).stream()
-                    .filter(recipe -> !recipe.hasItemOutput()
-                            || !NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.output().getItem()))
-                    .toList());
-        }
-        addRecipes(registry, ec9Category, ec9);
+        addRecipes(registry, ec9Category, enabled);
     }
 
     private static void addRecipes(EmiRegistry registry, EmiRecipeCategory category,

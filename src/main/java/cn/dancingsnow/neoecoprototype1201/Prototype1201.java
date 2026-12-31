@@ -21,7 +21,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 @Mod(Prototype1201.MOD_ID)
 public final class Prototype1201 {
     public static final String MOD_ID = "neoecoprototype1201";
-    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Prototype1201.class);
+    public static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(Prototype1201.class);
 
     /** Forge 47 only ever calls a no-argument constructor; the injected bus is NeoForge-only. */
     public Prototype1201() {
@@ -79,14 +79,28 @@ public final class Prototype1201 {
         }
         modBus.addListener(Prototype1201::commonSetup);
         MinecraftForge.EVENT_BUS.addListener(Prototype1201::serverStopping);
+        MinecraftForge.EVENT_BUS.addListener(Prototype1201::serverTick);
+        MinecraftForge.EVENT_BUS.addListener(Prototype1201::levelUnload);
         MinecraftForge.EVENT_BUS.addListener(
                 cn.dancingsnow.neoecoprototype1201.event.MeteoriteColdField::onPlayerTick);
+        MinecraftForge.EVENT_BUS.addListener(
+                cn.dancingsnow.neoecoprototype1201.recipe.ProcessorAssemblerRecipeReloadListener::onAddReloadListener);
+        MinecraftForge.EVENT_BUS.addListener(
+                cn.dancingsnow.neoecoprototype1201.recipe.ProcessorAssemblerRecipeReloadListener::onTagsUpdated);
+        MinecraftForge.EVENT_BUS.addListener(
+                cn.dancingsnow.neoecoprototype1201.recipe.ProcessorAssemblerRecipeReloadListener::onServerAboutToStart);
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {
         // First, because everything below reads types that must already exist: AE2's representative-item
         // table is filled here rather than at registry time (see ModBlockEntities#registerRepresentativeItems).
         ModBlockEntities.registerRepresentativeItems();
+        // The pigmee crossover family's two cell bridges: the AE2 drive handler answers only the pink
+        // matrix, the eco-drive handler only the portable one. Both are no-ops on behaviour until a
+        // pigmee stack is actually mounted, so registering unconditionally is safe; the creative tab
+        // and JEI/EMI entries gate on Registration#pigmeeCompatLoaded instead.
+        cn.dancingsnow.neoecoprototype1201.items.PigmeeNativeDriveCellHandler.register();
+        cn.dancingsnow.neoecoprototype1201.items.PigmeePortableEcoCellHandler.register();
         // AE2's upgrade table is keyed by machine item. Both assembler families are our own BlockItems,
         // so register the same speed/energy allowances as the 1.21.1 line (L1: 5 speed + 5 energy,
         // EC9: 6 speed + 5 energy); without this the L1 panel rejects speed cards and its interval
@@ -226,10 +240,13 @@ public final class Prototype1201 {
                 return false;
             }
             net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer,
-                    new net.minecraft.world.SimpleMenuProvider((windowId, inventory, p) ->
-                            new cn.dancingsnow.neoecoprototype1201.menu.MeteoriteDissociatorMenu(
-                                    menuType, windowId, inventory, host),
-                            host.getBlockState().getBlock().getName()),
+                    new net.minecraft.world.SimpleMenuProvider((windowId, inventory, p) -> {
+                        var menu = new cn.dancingsnow.neoecoprototype1201.menu.MeteoriteDissociatorMenu(
+                                menuType, windowId, inventory, host);
+                        menu.setLocator(locator);
+                        menu.setReturnedFromSubScreen(linked);
+                        return menu;
+                    }, host.getBlockState().getBlock().getName()),
                     buffer -> appeng.menu.locator.MenuLocators.writeToPacket(buffer, locator));
             return true;
         });
@@ -377,5 +394,21 @@ public final class Prototype1201 {
     private static void serverStopping(ServerStoppingEvent event) {
         // The parked shapes are keyed by dimension id, so they outlive a save; drop them with the server.
         SimplifyComputationSystemBlock.clearPendingShapes();
+        cn.dancingsnow.neoecoprototype1201.items.MigrationManager.clearSessions();
+    }
+
+    private static void serverTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || event.getServer() == null) {
+            return;
+        }
+        for (net.minecraft.server.level.ServerLevel level : event.getServer().getAllLevels()) {
+            cn.dancingsnow.neoecoprototype1201.items.MigrationManager.tick(level);
+        }
+    }
+
+    private static void levelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {
+        if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            cn.dancingsnow.neoecoprototype1201.items.MigrationManager.discard(serverLevel);
+        }
     }
 }

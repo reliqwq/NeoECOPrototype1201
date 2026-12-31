@@ -127,7 +127,7 @@ jar 放在 `参考模组/`，拷贝时去掉 `+` 免得 Gradle 当动态版本�
 别名（`simplify_item_storage_cell_*`→`prototype_item_cell_*`）；② 按本线注册内容选择性展示——删掉整页不可用的
 `subsystem_channel_module.md`、两语各一节无对应内容的章节（充能绿晶晶格）与所有
 未注册 id 的行；③ 把本线独有注册物品（格力特建筑族、冷内容、旧名细胞等 100 个）从 `tools/guide_local_ids.json`
-合进 `index.md` 的 `item_ids`，保证 176/176 个注册 id 都能在书里点开。场景走完整 NBT 编解码（解析→重序列化
+合进 `index.md` 的 `item_ids`，保证 176/176 个注册 id 都能在书里点开（12-30 暂隐五组格力特变体后为 156/156）。场景走完整 NBT 编解码（解析→重序列化
 逐字节相同才写）把 `neoecoprototype:` 换成我们的命名空间并校验 palette；脚本幂等，重跑字节不变。
 现量 8 页（双语各 8）+ 4 颗场景，全部由 1.21.1 派生；`check_pages()` 的五条闸门不变。
 
@@ -210,15 +210,21 @@ gzip 体）；③把我们的命名空间前缀换成一个没人注册的 20 �
 现量：9 张 `c:` 标签、17 个配方标签、6 条可选 GT 桥接；控制组把绿晶晶格 A 格退回单品并把桥接改 `required:true` ⇒
 四条预期红，按原始字节还原后全绿。
 
-格力特建筑族（24 方块 + 51 条 `grette_*` 配方，从 1.21.1 单向流入；49 条建筑族 + 2 条水晶块打包/拆解）由 `check_grette()` 一并兜：32 个格力特方块（24 建材 +
-8 生长族）的 Java 注册、双语 lang、blockstate、item 模型、掉落表、工具标签与指南认领，51 条配方必须是 1.20.1
-`result.item` 形状且无 1.21.1 命名空间，建材 blockstate 的 `model` 不得指向 `ae2:` 等上游模型（否则游戏里画成白色赛特斯），
+格力特建筑族（从 1.21.1 单向流入）由 `check_grette()` 一并兜：现按 1.21.1 的 `c2f35c4b2` 把
+`ModRegistration.GRETTE_FULL_BUILDING_FAMILY = false` 作为美术评审暂隐开关——切制/棱柱/砖/雕纹/光滑五组共
+20 个方块的注册、创造栏、标签与 43 条配方暂隐，只保留水晶块组（4 个方块 + 8 条配方）；它们的双语 lang、
+blockstate、模型、贴图、掉落表与守卫资产检查仍留在盘上，翻开关并补回配方即可恢复。活跃注册、双语 lang、
+blockstate、item 模型、掉落表、工具标签与指南认领按 156/156 id 核对，8 条配方必须是 1.20.1 `result.item`
+形状且无 1.21.1 命名空间；建材 blockstate 的 `model` 不得指向 `ae2:` 等上游模型（否则画成白色赛特斯），
 `GretteWallBlock` 默认 `up=false, waterlogged=false`。建材与生长族不同，不要求 1:1 的 `models/block/<name>.json`
 与 `textures/block/<name>.png`——它们共用贴图与模板模型。12-29 跟到 1.21.1 的 `a0ab64100` 定稿后，还校验
-`#minecraft:walls` / `stairs` / `slabs` 三个原版标签各 6 项（此前缺 `walls` 导致相邻墙连接状态不联动）、
-6 张相位对齐 `_tiled` 贴图与 48 个楼梯/墙模型的连续纹理引用、凿刻块动画的 `.mcmeta`，以及
-`grette_cluster.json` 保留本线 `cutout_mipped`（1.21.1 写 `cutout`）。控制组把 `grette_pillar_wall.json` 的模型改指
-`ae2:`、删一条 `walls` 成员并把墙子模型改回非 `_tiled` ⇒ 全部精确红在预期句，还原后全绿。
+`#minecraft:walls` / `stairs` / `slabs` 三个原版标签各 1 项（水晶块族；暂隐前各 6 项，此前缺 `walls` 会导致
+相邻墙连接状态不联动）、48 个楼梯/墙模型按 AE2 逐面直绑主块贴图（雕纹顶底用静态回纹、柱楼梯顶底用 `grette_pillar_top`）、
+凿刻整块端面绑脉动回纹与动画 `.mcmeta`，以及不得残留 12-29 试过的 6 张相位平移 `_tiled` 贴图——那套把「中心亮晶 +
+四周暗框」定心构图上移/下移，在楼梯踏面上切出假的白色 L 形角（1.21.1 `f27caaf10` 已删，本线 12-30 跟进）；
+`grette_cluster.json` 保留本线 `cutout_mipped`（1.21.1 写 `cutout`）。`check_data_sync.py` 与
+`sync_guide.py` 的 registry proxy 都要减去 `GRETTE_STAGED`，`tools/guide_local_ids.json` 同步移除这 20 个 id，
+否则 Guideme 报 unknown item。控制组把 `grette_pillar_wall` 加回 `walls.json` 精确红 1 句，还原后全绿。
 
 L1 能源元件（独立 100,000 AE 蓄电块 + 子系统能量仓 200,000 AE，跟 1.21.1 最新口径）由 `check_l1_energy_cell()`
 兜：AE2 `EnergyCellBlock` 注册、`SimplifyTier.L1` 的 200_000L、8 条相关配方的形状与产量、5 档 `fullness` 模型
@@ -274,6 +280,20 @@ BE 覆盖 `onChangeInventory` / `tickingRequest` / `getTickingRequest` / `getCra
 `loadTag` 末尾重调 `tryStartManualJob()`，与 1.21.1 的"在制品内存态、原料不吞"口径一致。
 1.20.1 的 `TickingRequest` 构造是**四参** `(1, 1, false, false)`，照抄 1.21.1 的三参会编不过。
 `check_assembler_hand_feed()` 盯住这些接线。
+
+**压印器推导配方注入（12-30）必须等标签绑定、又必须等 server config 加载，两个时机在 1.20.1 不重合。**
+1.21.1 靠 `ProcessorAssemblerRecipeReloadListener` 在 `TagsUpdatedEvent(SERVER_DATA_LOAD)` 把 `derivedHolders`
+注入 `RecipeManager`，L1 装配室、EC9、eco 的 L1 工作站卡与 JEI/EMI 便都读同一份配方集；本线此前只在
+EC9 的查表与 JEI/EMI 临时算 `derived()`，L1 工作站卡拿不到。1.20.1 量出的三个坑：① `RecipeManager.apply`
+时注册表标签还没绑定，`Ingredient.getItems()` 会把 `c:silicon` 等永久缓存成 `minecraft:barrier`；
+② 首次 `TagsUpdatedEvent` 发生在 `WorldLoader.load`（`ServerLifecycleHooks.getCurrentServer()` 仍为 null，
+且 server config 尚未加载，读 config 直接抛 `Cannot get config value before config is loaded`）；
+③ `AddReloadListenerEvent.getServerResources()` 恰好是本次 reload 的 `ReloadableServerResources`，可用它
+捕获 manager。落地：`onAddReloadListener` 存 resources，`onServerAboutToStart`（config 已加载）做首次注入，
+之后的 `/reload` 走 `onTagsUpdated` 且以 `getCurrentServer() != null` 避开首次未加载窗口；`applyTo` 幂等
+按稳定 id `neoecoprototype1201:derived/inscriber/<ns>/<path>` 替换，关闭开关时清掉旧注入。
+JEI/EMI 不再手动 `addAll(derived())`，否则与注入的配方重复。无头服务端实测注入 10 条、0 异常；
+`check_derived_processor_recipes()` 钉住这些接线。
 
 零碎对齐由 `check_small_parity()` 兜：两条隐藏成就（`ec9_assembler` 父 `assembler_built`、
 `eco_delight` 父 `root`，均用 1.20.1 的 `display.icon.item`；`minecraft:consume_item` 触发器经
@@ -415,7 +435,9 @@ EC9 的常量（本线无 config）：batch cap 64、升级栏 6 格、`l1Name` 
 5. lang 双文件 16 键（卡+desc、backup_drive+desc、12 工单）+ `matrix_types.md` 或 assembler 页 claim + 创造栏 accepts；
 6. 工单的 12 键名照 1.21.1（扩容/升级 + 上游措辞）。
 
-**核对过的既有事实**：卡片 useOn→grow/upgradeTier 的三参形状与 1.21.1 一致；`MigrationDriveItem extends SimplifyStructureExpansionCardItem` 在两线同构；本线无 config（1.21.1 的 CARD_CONSUMES_ITEMS 配置项 → 常量 true，字段已在）。### 4.7 杂项（⑧）的移植面量化（11-21 夜；创意件已落地）
+**核对过的既有事实**：卡片 useOn→grow/upgradeTier 的三参形状与 1.21.1 一致；`MigrationDriveItem extends SimplifyStructureExpansionCardItem` 在两线同构；本线无 config（1.21.1 的 CARD_CONSUMES_ITEMS 配置项 → 常量 true，字段已在）。
+
+**2026-12-30 更新（上面 11-21 清单已全部落地，且升格驱动已跨 tick）**：`BackupDriveItem`、四件注册、工单 lookup、配方与双语均已到位；升格驱动改为 1.21.1 同款 40 tick 逐格波次迁移——`items/MigrationManager.java` 用 eco 20.5.11 已自带的 `ECOMultiblockReplacement`（`begin`/`Session.replace`/`close`）与 `NEBlockEntity.isMultiblockReplacementInProgress()` 守卫冻结主机状态与外观，**无需任何迁移冻结 Mixin**（1.21.1 的 `MigrationHostState/Tick/PartAppearance` 三只 Mixin 是 eco 21.3.1 之前的产物）。session 存在 `SavedData` 之外以跨 reload 续跑，`Prototype1201` 挂 `ServerTickEvent`/`LevelEvent.Unload`/`ServerStoppingEvent`；`Owed` + `BackupDriveItem` 统一收拢退款与空迁移驱动 shell，1.20.1 无 DataComponents，故 `wearTier` 用 stack tag `neoecoprototype:colour` + `getName` 覆写代替 `ITEM_NAME`。粒子用原版 `DustParticleOptions` 代替 1.21.1 的自有粒子类型。### 4.7 杂项（⑧）的移植面量化（11-21 夜；创意件已落地）
 
 - **KubeJS 集成：已落地（11-21 夜）**。移植面：存储矩阵三件（`api/StorageMatrixDefinition` record 照搬 / `api/StorageMatrixRegistry` 静态表 / `items/SimplifyStorageCellItem` extends eco 的 `ECOStorageCellItem`，20.5.3 构造子同形——`PrototypeCellItem` 已证）+ `MatrixMaterials`（命名空间 1201）+ `items/CustomInfiniteCellItem`(+`Handler`) + `items/EcoSupplyCellItem`（20.5.3 的 `ECOInfiniteResourceCellItem` 五参构造子已 javap 证实）+ `integration/kubejs/` 七件（插件/三 builder/两 Support/schema）+ `kubejs.plugins.txt` + `docs/guides/kubejs.md`/`kubejs-example.js`（按本线改写：离线改色节没搬——工具只在那条线；Mekanism 示例换成 10.4 形状；档位/材质表按本线事实改写）。**量过的形状差，逐条对过 jar**：① 插件是类（`extends KubeJSPlugin`），builder 类型注册在 `init()` 里调 `RegistryInfo.of(Registries.ITEM, Item.class).addType(...)`（BuiltinKubeJSPlugin.init 的字节码同型）；② schema 走 `registerRecipeSchemas(RegisterRecipeSchemasEvent)`，组件名是 `ItemComponents.INPUT_ARRAY/OUTPUT`（`InputItem[]`/`OutputItem`，不是 1.21.1 的 Ingredient/ItemStack 键），unique 走 `uniqueOutputId`——`uniqueId(RecipeKey)` 重载不存在；③ 模型钩子是 builder 覆写 `generateAssetJsons(AssetJsonGenerator)`（1.21.1 是 `generateItemModels(KubeAssetGenerator)`），`ModelGenerator.parent` 收 **String**；KubeJS 6 没有 `.textures({...})` 一口喂法，用 `.texture(槽位, id)`；④ builder 类型引用（`RegistryInfo` implements rhino 的 TypeWrapperFactory）逼着 compileOnly 也要带 rhino（`libs/rhino-forge-2001.2.3-build.10.jar`，Modrinth sha1 已验）。⑤ **Mekanism 10.4**：`MekanismAPI.CHEMICAL_REGISTRY` 不存在（是四个子注册表的 ResourceKey），`ChemicalStack` 抽象——`resolve` 探四个子注册表 + `chemical.getStack(1)` 喂 `MekanismKey.of`；本线化学细胞是普通 `PrototypeCellItem`（keyType=`ChemicalKeyType`），每类型成本是家族自己的 `bytes >> 8`，不是物品/流体的 `typeFee`。⑥ 本线 omni 细胞的 `TOTAL_TYPES=512`（1.21.1 是 256），OmniMatrixSupport 的定义读数跟着走。⑦ Forge 的 `DeferredRegister` 不公开 modid，`StorageMatrixRegistration` 的命名空间半边校验没有着力点，只留路径半边（javadoc 写明）。**发货形状 = eco 自己那个先例**：插件类只被 `kubejs.plugins.txt` 引用，我们自己的代码 0 处无条件点名它；生产包 F:/1201prod 跑 eco（同样 `extends` 缺席的 KubeJS 父类）无 KubeJS 照常启动。依赖是 `compileOnly files(libs/kubejs…26.jar)`，**故意不配 runtimeOnly**：无 KubeJS 的 dev 启动正是 §2 闸要验的那条路。**读数两全**：① ~~无 KubeJS 冷启~~**已过（11-21 12:58）**；② **KubeJS 脚本面已过（11-22 00:36）**：runtime 走
 `fg.deobf` maven 坐标（kubejs 2001.6.5-build.26+forge / rhino 2001.2.3-build.10+forge / architectury 9.2.14+forge，

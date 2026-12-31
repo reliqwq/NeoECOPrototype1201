@@ -93,6 +93,8 @@ public final class Prototype1201Client {
     private static final String CONCRETE_RUNG = "storage_cell_l1_concrete";
     /** The singularity family's chip, shared by the singularity and sky-stone-dust cells. */
     private static final String SINGULARITY_RUNG = "storage_cell_l1_singularity";
+    /** The cryotheum supply matrix's chip; its housing carries the blue bands, so no type stripe. */
+    private static final String CRYOTHEUM_INFINITE_RUNG = "storage_cell_l1_cryotheum_infinite";
     /**
      * The small-bulk rungs in {@code SmallBulkIntegration.CELLS}' order: each medium's base cell on L1's
      * band and its ten-mark cell on the 4M band. Not a five-rung ladder, so the family keeps its own array.
@@ -112,6 +114,7 @@ public final class Prototype1201Client {
         all.add(PIGMEE_RUNG);
         all.add(CONCRETE_RUNG);
         all.add(SINGULARITY_RUNG);
+        all.add(CRYOTHEUM_INFINITE_RUNG);
         return all.toArray(new String[0]);
     }
 
@@ -204,6 +207,11 @@ public final class Prototype1201Client {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                cn.dancingsnow.neoecoprototype1201.tooltip.SimplifyTooltipHandler::onItemTooltip);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                net.minecraftforge.eventbus.api.EventPriority.LOWEST,
+                cn.dancingsnow.neoecoprototype1201.tooltip.SimplifyTooltipHandler::onItemTooltipFont);
         event.enqueueWork(() -> {
             // The 4M crafting storage's formed model is built by AE2's public model hook rather than a JSON
             // model: its model provider has to hand AE2's LightBakedModel our own base/light sprites, and
@@ -255,6 +263,8 @@ public final class Prototype1201Client {
             registerLadder(Registration.OMNI_CELLS, OMNI_RUNGS);
             ECOCellModels.register(Registration.SIMPLIFY_SINGULARITY_CELL.get(), cellModel(SINGULARITY_RUNG));
             ECOCellModels.register(Registration.SIMPLIFY_SKY_STONE_DUST_CELL.get(), cellModel(SINGULARITY_RUNG));
+            ECOCellModels.register(Registration.ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL.get(),
+                    cellModel(CRYOTHEUM_INFINITE_RUNG));
             // The creative everything-cell is an infinite-family member: it rides the concrete chip
             // exactly like the scripted custom infinite cells do. Its own animated housing stays an
             // item-icon texture - on a chip those twelve frames read as flicker, which is why the
@@ -263,6 +273,8 @@ public final class Prototype1201Client {
             // Empty without arseng, same shape as the omni list above.
             registerLadder(Registration.SOURCE_CELLS, SOURCE_RUNGS);
             ECOCellModels.register(Registration.PIGMEE_STORAGE_CELL.get(), cellModel(PIGMEE_RUNG));
+            // The portable matrix shows in an eco drive with the pigmee matrix's own cell model.
+            ECOCellModels.register(Registration.PIGMEE_PORTABLE_STORAGE_CELL.get(), cellModel(PIGMEE_RUNG));
             ECOCellModels.register(Registration.SIMPLIFY_CONCRETE_STORAGE_CELL.get(),
                     cellModel(CONCRETE_RUNG));
             // Script-made matrices: a custom infinite cell with no override falls back to the concrete
@@ -352,6 +364,10 @@ public final class Prototype1201Client {
         event.registerBlockEntityRenderer(ModBlockEntities.STONECUTTING_ASSEMBLER.get(),
                 cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity.SimplifyAssemblerTESR::new);
         event.registerBlockEntityRenderer(ModBlockEntities.EC9_ASSEMBLER.get(),
+                cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity.SimplifyAssemblerTESR::new);
+        // The pigmee assembler joins only with pigmeecraft loaded; the registration itself is
+        // unconditional so a resource reload in a gated pack never trips over a missing entry.
+        event.registerBlockEntityRenderer(ModBlockEntities.PIGMEE_ASSEMBLER.get(),
                 cn.dancingsnow.neoecoprototype1201.client.renderer.blockentity.SimplifyAssemblerTESR::new);
         // eco bakes fixed block-entity geometry into the chunk mesh, so the type has to be in its
         // table for the cell and cable to appear. The normal renderer is empty and registered only

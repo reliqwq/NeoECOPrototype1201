@@ -42,10 +42,10 @@ public final class NeoECOPrototype1201JeiPlugin implements IModPlugin {
     }
 
     /**
-     * What the machine can build: the shipped JSON recipes plus the ones derived from AE2's inscriber,
-     * which is the whole set the assembler accepts, because that derivation is what its pattern gate also
-     * answers with. The page asks for a world to read the recipe book from, so nothing is registered for
-     * the loading screen.
+     * What the machine can build: the recipes in the manager, which already include the inscriber-derived
+     * ones injected by {@link cn.dancingsnow.neoecoprototype1201.recipe.ProcessorAssemblerRecipeReloadListener}
+     * after tags are bound. The page asks for a world to read the recipe book from, so nothing is
+     * registered for the loading screen.
      */
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
@@ -71,14 +71,7 @@ public final class NeoECOPrototype1201JeiPlugin implements IModPlugin {
                         || !NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.output().getItem()))
                 .toList();
         registration.addRecipes(ProcessorAssemblerCategory.TYPE, enabledDeclared);
-        List<ProcessorAssemblerRecipe> ec9Recipes = new ArrayList<>(enabledDeclared);
-        if (NeoECOPrototypeServerConfig.DERIVE_PROCESSOR_RECIPES_FROM_INSCRIBER.get()) {
-            ec9Recipes.addAll(ProcessorAssemblerRecipes.derived(level, declared).stream()
-                    .filter(recipe -> !recipe.hasItemOutput()
-                            || !NeoECOPrototypeServerConfig.isProcessorRecipeDisabled(recipe.output().getItem()))
-                    .toList());
-        }
-        registration.addRecipes(ProcessorAssemblerCategory.EC9_TYPE, ec9Recipes);
+        registration.addRecipes(ProcessorAssemblerCategory.EC9_TYPE, enabledDeclared);
         registration.addIngredientInfo(
                 new ItemStack(ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get().asItem()),
                 VanillaTypes.ITEM_STACK,
@@ -93,6 +86,12 @@ public final class NeoECOPrototype1201JeiPlugin implements IModPlugin {
                 ModRegistration.SIMPLIFY_STONECUTTING_ASSEMBLER_BLOCK.get());
         registration.addRecipeCatalysts(ProcessorAssemblerCategory.EC9_TYPE,
                 ModRegistration.EC9_PROCESSOR_ASSEMBLER_BLOCK.get());
+        // The pigmee machine answers the same recipe family as the L1 one, so it joins the L1
+        // category as a catalyst; gated on the crossover family's registration.
+        if (Registration.pigmeeCompatLoaded()) {
+            registration.addRecipeCatalysts(ProcessorAssemblerCategory.TYPE,
+                    ModRegistration.PIGMEE_ASSEMBLER_BLOCK.get());
+        }
         registration.addRecipeCatalysts(NeoECOAEJeiPlugin.MULTIBLOCK_TYPE,
                 ModRegistration.SIMPLIFY_STORAGE_CONTROLLER_BLOCK.get(),
                 ModRegistration.SIMPLIFY_COMPUTATION_SYSTEM_BLOCK.get(),

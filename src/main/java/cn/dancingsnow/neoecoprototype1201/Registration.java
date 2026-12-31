@@ -200,11 +200,46 @@ public final class Registration {
                     () -> new cn.dancingsnow.neoecoprototype1201.items.PigmeeStorageMatrixHousingItem(
                             new Item.Properties()));
 
-    /** A 2,560-byte item cell on the same panel row as the rest of the item family. */
-    public static final RegistryObject<Item> PIGMEE_STORAGE_CELL =
+    /**
+     * The pigmee family's own pink, the same colour {@code PigmeePink} paints its names with.
+     * Ported from the 1.21.1 crossover family (68404c7c5).
+     */
+    public static final int NAME_THEME_PIGMEE = 0xFFFF55FF;
+
+    /**
+     * Whether the pigmeecraft crossover family may register. The matrix and its housing predate the
+     * crossover and stay permanent; everything else pigmee (the portable matrix, the pigmee processor
+     * assembler) registers only with pigmeecraft present, so packs without it never see the family.
+     * Null-safe on purpose: plain tool runs have no ModList at all.
+     */
+    public static boolean pigmeeCompatLoaded() {
+        net.minecraftforge.fml.ModList list = net.minecraftforge.fml.ModList.get();
+        return list != null && list.isLoaded("pigmeecraft");
+    }
+
+    /**
+     * A 2,560-byte item cell on the same panel row as the rest of the item family. Since the 1.21.1
+     * crossover it is the one L1 cell allowed into AE2's native ME drive (its class opts out of eco's
+     * native-storage restriction and paints its label pink).
+     */
+    public static final RegistryObject<cn.dancingsnow.neoecoprototype1201.items.PigmeeStorageCellItem>
+            PIGMEE_STORAGE_CELL =
             ITEMS.register("pigmee_storage_cell",
-                    () -> new PrototypeCellItem(new Item.Properties().stacksTo(1),
-                            () -> ecoCellType("items"), 2_560L));
+                    () -> new cn.dancingsnow.neoecoprototype1201.items.PigmeeStorageCellItem(
+                            new Item.Properties().stacksTo(1)));
+
+    /**
+     * The pigmee portable matrix: AE2's 1K portable item cell in pigmee pink, carrot-charged. Always
+     * registered - the class never references pigmeecraft - while the creative tab, tooltip and JEI/EMI
+     * entries gate on {@link #pigmeeCompatLoaded()} so packs without it never see the family.
+     * Forge's registry rejects a null registration value, so the 1.21.1 shape of a null supplier is
+     * not portable to this line.
+     */
+    public static final RegistryObject<cn.dancingsnow.neoecoprototype1201.items.PigmeePortableStorageCellItem>
+            PIGMEE_PORTABLE_STORAGE_CELL =
+            ITEMS.register("pigmee_portable_storage_cell",
+                    () -> new cn.dancingsnow.neoecoprototype1201.items.PigmeePortableStorageCellItem(
+                            new Item.Properties()));
 
     /**
      * The infinite concrete matrix. Its cell names a cell type of its own rather than {@link #ROW}, and
@@ -303,9 +338,9 @@ public final class Registration {
      * usable drive.</p>
      */
     public static final int NAME_THEME_TIER_L1 = 0xFF61D389;
-    private static final int NAME_THEME_TIER_L4 = 0xFF80AEFF;
-    private static final int NAME_THEME_TIER_L6 = 0xFFE57E39;
-    private static final int NAME_THEME_TIER_L9 = 0xFFB379E0;
+    public static final int NAME_THEME_TIER_L4 = 0xFF80AEFF;
+    public static final int NAME_THEME_TIER_L6 = 0xFFE57E39;
+    public static final int NAME_THEME_TIER_L9 = 0xFFB379E0;
 
     public static final RegistryObject<SimplifyMigrationDriveItem> MIGRATION_DRIVE_1_4 =
             ITEMS.register("migration_drive_1_4",
@@ -361,9 +396,84 @@ public final class Registration {
                     () -> new cn.dancingsnow.neoecoprototype1201.items.SimplifyStructureExpansionCardItem(
                             new Item.Properties().stacksTo(1)));
 
+    /**
+     * The comet-heart supply matrix, ported from the 1.21.1 line with its id: an eco infinite-resource
+     * cell locked to cryotheum solution, made on the large integrated working station from three
+     * meteorite cores. The fluid is looked up lazily on first use so registration order never resolves
+     * a half-built fluid registry; a failed lookup throws with the id inside the hover-text handler.
+     */
+    public static final RegistryObject<cn.dancingsnow.neoecoprototype1201.items.EcoSupplyCellItem>
+            ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL =
+            ITEMS.register("eco_infinite_cryotheum_solution_cell",
+                    () -> new cn.dancingsnow.neoecoprototype1201.items.EcoSupplyCellItem(
+                            new Item.Properties().stacksTo(1)
+                                    .rarity(net.minecraft.world.item.Rarity.EPIC),
+                            cn.dancingsnow.neoecoae.api.ECOTier.L9,
+                            cn.dancingsnow.neoecoprototype1201.items.SimplifyStorageCellItem::getItemCellType,
+                            java.util.List.of(() -> {
+                                var fluid = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(
+                                        new net.minecraft.resources.ResourceLocation("neoecoae",
+                                                "cryotheum_solution"));
+                                if (fluid == null) {
+                                    throw new IllegalStateException("neoecoae:cryotheum_solution is not registered");
+                                }
+                                return appeng.api.stacks.AEFluidKey.of(fluid);
+                            }),
+                            "tooltip.neoecoae.infinite_resource",
+                            Prototype1201.MOD_ID + ":eco_infinite_cryotheum_solution_cell",
+                            null));
+
     /** The bag a click hands over instead of ninety loose blocks; right-click pours it out. */
     public static final RegistryObject<Item> BACKUP_DRIVE =
             ITEMS.register("backup_drive", () -> new BackupDriveItem(new Item.Properties().stacksTo(1)));
+
+    /**
+     * Four wearable pieces made from eco's aluminum ingot, ported from the 1.21.1 line with its ids.
+     * The material lives inside {@link cn.dancingsnow.neoecoprototype1201.items.AluminumArmor} (1.20.1
+     * has no armor-material registry), while the ingot itself is still shared through
+     * {@code c:ingots/aluminum}; the alloy climbs up from it by smithing template.
+     */
+    public static final RegistryObject<Item> ALUMINUM_HELMET = ITEMS.register("aluminum_helmet",
+            () -> cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.piece(
+                    cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.material(
+                            cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.ALUMINUM),
+                    net.minecraft.world.item.ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> ALUMINUM_CHESTPLATE = ITEMS.register("aluminum_chestplate",
+            () -> cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.piece(
+                    cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.material(
+                            cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.ALUMINUM),
+                    net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    public static final RegistryObject<Item> ALUMINUM_LEGGINGS = ITEMS.register("aluminum_leggings",
+            () -> cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.piece(
+                    cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.material(
+                            cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.ALUMINUM),
+                    net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> ALUMINUM_BOOTS = ITEMS.register("aluminum_boots",
+            () -> cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.piece(
+                    cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.material(
+                            cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.ALUMINUM),
+                    net.minecraft.world.item.ArmorItem.Type.BOOTS));
+
+    public static final RegistryObject<Item> ALUMINUM_ALLOY_HELMET = ITEMS.register("aluminum_alloy_helmet",
+            () -> cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.piece(
+                    cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.material(
+                            cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.ALUMINUM_ALLOY),
+                    net.minecraft.world.item.ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> ALUMINUM_ALLOY_CHESTPLATE = ITEMS.register("aluminum_alloy_chestplate",
+            () -> cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.piece(
+                    cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.material(
+                            cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.ALUMINUM_ALLOY),
+                    net.minecraft.world.item.ArmorItem.Type.CHESTPLATE));
+    public static final RegistryObject<Item> ALUMINUM_ALLOY_LEGGINGS = ITEMS.register("aluminum_alloy_leggings",
+            () -> cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.piece(
+                    cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.material(
+                            cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.ALUMINUM_ALLOY),
+                    net.minecraft.world.item.ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> ALUMINUM_ALLOY_BOOTS = ITEMS.register("aluminum_alloy_boots",
+            () -> cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.piece(
+                    cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.material(
+                            cn.dancingsnow.neoecoprototype1201.items.AluminumArmor.ALUMINUM_ALLOY),
+                    net.minecraft.world.item.ArmorItem.Type.BOOTS));
 
     /** One work order per machine the card can be pointed at; Trinity stays unported on this line. */
     public static final RegistryObject<Item> SIMPLIFY_WORK_ORDER_GROW_L1_STORAGE =
@@ -454,8 +564,23 @@ public final class Registration {
                         output.accept(SIMPLIFY_STRUCTURE_EXPANSION_CARD.get());
                         output.accept(PROCESSOR_ASSEMBLY_WORKSTATION_CARD.get());
                         output.accept(BACKUP_DRIVE.get());
+                        // --- Aluminum and aluminum-alloy armor --------------------------------------
+                        output.accept(ALUMINUM_HELMET.get());
+                        output.accept(ALUMINUM_CHESTPLATE.get());
+                        output.accept(ALUMINUM_LEGGINGS.get());
+                        output.accept(ALUMINUM_BOOTS.get());
+                        output.accept(ALUMINUM_ALLOY_HELMET.get());
+                        output.accept(ALUMINUM_ALLOY_CHESTPLATE.get());
+                        output.accept(ALUMINUM_ALLOY_LEGGINGS.get());
+                        output.accept(ALUMINUM_ALLOY_BOOTS.get());
                         output.accept(PIGMEE_STORAGE_MATRIX_HOUSING.get());
                         output.accept(PIGMEE_STORAGE_CELL.get());
+                        // The pigmeecraft crossover family: the portable matrix rides the pigmee
+                        // matrix's chip, and the assembler joins the two native machines below.
+                        if (pigmeeCompatLoaded()) {
+                            output.accept(PIGMEE_PORTABLE_STORAGE_CELL.get());
+                            output.accept(ModRegistration.PIGMEE_ASSEMBLER_ITEM.get());
+                        }
                         output.accept(SIMPLIFY_CONCRETE_STORAGE_MATRIX_HOUSING.get());
                         output.accept(SIMPLIFY_CONCRETE_STORAGE_CELL.get());
                         // Creative-only helpers: an endless everything-cell, and the pattern generator.
@@ -471,6 +596,9 @@ public final class Registration {
                         output.accept(CABLE_SUPERCONDUCTIVE_INTERFACE_PART.get());
                         output.accept(SIMPLIFY_SINGULARITY_CELL.get());
                         output.accept(SIMPLIFY_SKY_STONE_DUST_CELL.get());
+                        // Crafted in survival on the large integrated working station, but listed here
+                        // beside the other endless supply cells so pack authors can grab it directly.
+                        output.accept(ECO_INFINITE_CRYOTHEUM_SOLUTION_CELL.get());
                         output.accept(AE2_PATTERN_PROVIDER_TO_L1_CARD.get());
                         output.accept(AE2_INTERFACE_TO_L1_POWERED_CARD.get());
                         output.accept(AE2_INTERFACE_TO_L1_SUPERCONDUCTIVE_CARD.get());

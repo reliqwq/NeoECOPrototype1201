@@ -386,22 +386,76 @@ public final class SimplifySingularityCellItem extends Item implements IBasicECO
     }
 
     /**
-     * Our own stock line. eco's byte line never runs for this cell: its tooltip starts with
+     * Our own tooltip lines. eco's byte line never runs for this cell: its tooltip starts with
      * {@code stack.getItem() instanceof ECOStorageCellItem}, and this item is deliberately not one - the
-     * same reason the infinite concrete matrix shows no byte figure either. No clock, or a cell that has
-     * never been stamped, means no number to claim - the line stays off rather than guessing.
+     * same reason the infinite concrete matrix shows no byte figure either. The rate is written into the
+     * item itself, so it is true before the cell has ever been mounted; stock, total and elapsed need a
+     * bank, which only a drive mounting the cell stamps. No clock, or a cell that has never been stamped,
+     * means no number to claim - those lines stay off rather than guessing.
      */
     @Override
     public void appendHoverText(ItemStack stack, @Nullable net.minecraft.world.level.Level level,
                                 List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
         long now = SingularityCellHandler.clockFor(level);
-        long stock = now < 0L ? -1L : stockOf(stack, now);
-        if (stock < 0L) {
+        Bank bank = bankOf(stack);
+        Growth own = growth();
+        tooltip.add(Component.translatable("tooltip.neoecoprototype1201.singularity_rate",
+                appeng.core.localization.Tooltips.ofNumber(own.perBatch()),
+                formatTicks(own.ticksPerBatch()))
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (bank == null || now < 0L) {
+            tooltip.add(Component.translatable("tooltip.neoecoprototype1201.singularity_not_started")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
             return;
         }
+        long elapsed = Math.max(0L, now - bank.startGameTime());
+        Component subject = stockSubject();
+        long stock = own.readyAt(bank.startGameTime(), bank.drawn(), now);
         tooltip.add(Component.translatable("tooltip.neoecoprototype1201.singularity_stock",
-                appeng.core.localization.Tooltips.ofNumber(stock), stockSubject())
+                appeng.core.localization.Tooltips.ofNumber(stock), subject)
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
+        tooltip.add(Component.translatable("tooltip.neoecoprototype1201.singularity_total",
+                appeng.core.localization.Tooltips.ofNumber(
+                        batchesProduced(elapsed, own.ticksPerBatch(), own.perBatch())), subject)
+                .withStyle(net.minecraft.ChatFormatting.AQUA));
+        tooltip.add(Component.translatable("tooltip.neoecoprototype1201.singularity_elapsed",
+                formatTicks(elapsed))
+                .withStyle(net.minecraft.ChatFormatting.AQUA));
+        // Shift reveals the raw world tick count behind the s/m/h/d figure. The hint must be shown when
+        // Shift is NOT held, otherwise the instruction lives only on the line that replaces it. The
+        // client-only call is gated by dist so a dedicated server never resolves Screen.
+        boolean shiftHeld = net.minecraftforge.fml.loading.FMLEnvironment.dist
+                == net.minecraftforge.api.distmarker.Dist.CLIENT
+                && net.minecraft.client.gui.screens.Screen.hasShiftDown();
+        tooltip.add(shiftHeld
+                ? Component.translatable("tooltip.neoecoprototype1201.singularity_elapsed_ticks",
+                        appeng.core.localization.Tooltips.ofNumber(elapsed))
+                        .withStyle(net.minecraft.ChatFormatting.DARK_AQUA)
+                : Component.translatable("tooltip.neoecoprototype1201.singularity_shift_hint")
+                        .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+    }
+
+    /** MC runs at 20 ticks per second; step up through s/m/h/d so long-running cells stay readable. */
+    public static String formatTicks(long ticks) {
+        long seconds = ticks / 20L;
+        if (seconds < 60L) {
+            return seconds + "s";
+        }
+        long minutes = seconds / 60L;
+        if (minutes < 60L) {
+            return minutes + "m " + (seconds % 60L) + "s";
+        }
+        long hours = minutes / 60L;
+        if (hours < 24L) {
+            return hours + "h " + (minutes % 60L) + "m";
+        }
+        return (hours / 24L) + "d " + (hours % 24L) + "h";
+    }
+
+    /** Produced since stamping, before withdrawals; the bank can saturate but never wrap. */
+    private static long batchesProduced(long elapsed, long interval, long batch) {
+        long batches = Math.max(0L, elapsed / interval);
+        return batches > Long.MAX_VALUE / batch ? Long.MAX_VALUE : batches * batch;
     }
 
     /** What the stock line names as its content; both printing places take it from the cell itself. */

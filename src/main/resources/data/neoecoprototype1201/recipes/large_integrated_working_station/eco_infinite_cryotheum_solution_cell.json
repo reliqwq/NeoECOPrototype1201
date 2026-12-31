@@ -1,0 +1,34 @@
+{
+  "type": "neoecoae:large_integrated_working_station",
+  "inputItems": [
+    {
+      "count": 3,
+      "item": "neoecoprototype1201:meteorite_core"
+    },
+    {
+      "count": 256,
+      "item": "neoecoae:cryotheum_crystal"
+    },
+    {
+      "count": 1,
+      "item": "neoecoae:eco_infinite_item_cell"
+    },
+    {
+      "count": 16,
+      "item": "neoecoae:eco_infinite_cell_component"
+    },
+    {
+      "count": 1024,
+      "item": "neoecoprototype1201:grette_crystal_block"
+    }
+  ],
+  "inputFluid": {
+    "amount": 1024000,
+    "fluid": "neoecoae:cryotheum_solution"
+  },
+  "itemOutput": {
+    "count": 1,
+    "item": "neoecoprototype1201:eco_infinite_cryotheum_solution_cell"
+  },
+  "energy": 16384000
+}

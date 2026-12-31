@@ -1,8 +1,6 @@
 {
   "parent": "neoecoprototype1201:block/grette_crystal_stairs",
   "textures": {
-    "top": "neoecoprototype1201:block/grette_crystal_block_tiled",
-    "bottom": "neoecoprototype1201:block/grette_crystal_block_tiled",
-    "side": "neoecoprototype1201:block/grette_crystal_block_tiled"
+    "top": "neoecoprototype1201:block/grette_crystal_block",    "bottom": "neoecoprototype1201:block/grette_crystal_block",    "side": "neoecoprototype1201:block/grette_crystal_block"
   }
 }

@@ -22,7 +22,20 @@ import org.slf4j.LoggerFactory;
  * through {@code InitScreens}.</p>
  */
 public class ProcessorAssemblerScreen extends UpgradeableScreen<ProcessorAssemblerMenu> {
-    private static final ResourceLocation STYLE =
+    /**
+     * The pigmee machine opens with the pink style ({@code screens/pigmee_processor_assembler.json}),
+     * the recolour following the PigmeeCraft team's pink AE2 GUIs; L1 and EC9 keep the grey original.
+     * The slot geometry is identical between the two styles, only the textures and title differ.
+     */
+    private static final java.util.Map<cn.dancingsnow.neoecoprototype1201.blockentity.crafting
+            .SimplifyStonecuttingAssemblerBlockEntity.Family, ResourceLocation> STYLES =
+            java.util.Map.of(cn.dancingsnow.neoecoprototype1201.blockentity.crafting
+                            .SimplifyStonecuttingAssemblerBlockEntity.Family.PIGMEE,
+                    ResourceLocation.fromNamespaceAndPath(Prototype1201.MOD_ID,
+                            "screens/pigmee_processor_assembler.json"));
+
+    /** The grey original, used by every family without a style of its own. */
+    private static final ResourceLocation DEFAULT_STYLE =
             ResourceLocation.fromNamespaceAndPath(Prototype1201.MOD_ID, "screens/processor_assembler.json");
     private static final Logger LOGGER = LoggerFactory.getLogger("neoeco1201-assembler-screen");
 
@@ -30,13 +43,16 @@ public class ProcessorAssemblerScreen extends UpgradeableScreen<ProcessorAssembl
      * Parsed once, the way AE2 caches its own styles: a style is immutable data. A missing or malformed file
      * shows up here as the exception naming the path, at the moment a player right-clicks the machine.
      */
-    private static ScreenStyle cachedStyle;
+    private static final java.util.Map<cn.dancingsnow.neoecoprototype1201.blockentity.crafting
+            .SimplifyStonecuttingAssemblerBlockEntity.Family, ScreenStyle> CACHED_STYLES =
+            new java.util.EnumMap<>(cn.dancingsnow.neoecoprototype1201.blockentity.crafting
+                    .SimplifyStonecuttingAssemblerBlockEntity.Family.class);
 
     private final ProcessorAssemblerMenu assemblerMenu;
     private final ProgressBar progressBar;
 
     public ProcessorAssemblerScreen(ProcessorAssemblerMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title, sharedStyle());
+        super(menu, playerInventory, title, sharedStyle(assemblerFamily(menu)));
         assemblerMenu = menu;
         // The style is synced art from the 1.21.1 line and can only name one of our two machines, so the
         // EC9 tile would open a panel carrying its sibling's name. AE2 15.4.10 leaves this hook protected
@@ -50,18 +66,32 @@ public class ProcessorAssemblerScreen extends UpgradeableScreen<ProcessorAssembl
         widgets.add("progressBar", progressBar);
     }
 
-    private static ScreenStyle sharedStyle() {
-        if (cachedStyle == null) {
-            try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(STYLE)) {
+    /** The style is immutable data, so a family shares one cached copy across every open window. */
+    private static ScreenStyle sharedStyle(cn.dancingsnow.neoecoprototype1201.blockentity.crafting
+                                                   .SimplifyStonecuttingAssemblerBlockEntity.Family family) {
+        ResourceLocation stylePath = STYLES.getOrDefault(family, DEFAULT_STYLE);
+        ScreenStyle cached = CACHED_STYLES.get(family);
+        if (cached == null) {
+            try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(stylePath)) {
                 ScreenStyle loaded = ScreenStyle.GSON.fromJson(reader, ScreenStyle.class);
                 loaded.validate();
-                cachedStyle = loaded;
-                LOGGER.info("loaded assembler style {}", STYLE);
+                CACHED_STYLES.put(family, loaded);
+                cached = loaded;
+                LOGGER.info("loaded assembler style {}", stylePath);
             } catch (Exception e) {
-                throw new IllegalStateException("Could not load assembler screen style " + STYLE, e);
+                throw new IllegalStateException("Could not load assembler screen style " + stylePath, e);
             }
         }
-        return cachedStyle;
+        return cached;
+    }
+
+    private static cn.dancingsnow.neoecoprototype1201.blockentity.crafting
+            .SimplifyStonecuttingAssemblerBlockEntity.Family assemblerFamily(
+            ProcessorAssemblerMenu menu) {
+        // The menu's host is already our assembler class; AE2's AEBaseMenu only widens it to a
+        // BlockEntity, which is why the instanceof above read as a redundant pattern to javac.
+        return ((cn.dancingsnow.neoecoprototype1201.blockentity.crafting
+                .SimplifyStonecuttingAssemblerBlockEntity) menu.getHost()).getFamily();
     }
 
     /**
@@ -70,8 +100,8 @@ public class ProcessorAssemblerScreen extends UpgradeableScreen<ProcessorAssembl
      * its own for {@code StyleManager}'s cache.
      */
     public static void forgetStyle() {
-        boolean hadCachedStyle = cachedStyle != null;
-        cachedStyle = null;
+        boolean hadCachedStyle = !CACHED_STYLES.isEmpty();
+        CACHED_STYLES.clear();
         LOGGER.info("discarded assembler style cache (hadCachedStyle={})", hadCachedStyle);
     }
 

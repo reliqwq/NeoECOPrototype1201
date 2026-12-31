@@ -9,7 +9,11 @@
     "CraftingCPUCalculatorFamilyMixin",
     "CraftingUnit4MInstallMixin",
     "ExtendedAEPatternUpgradeMixin",
-    "InterfaceLogicAccess"
+    "InterfaceLogicAccess",
+    "PigmeeDisassemblySoundMixin",
+    "PigmeePortableCellEcoInterfaceMixin",
+    "PigmeeStorageCellEcoBridgeMixin",
+    "TianshuPatternUploadRoutingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

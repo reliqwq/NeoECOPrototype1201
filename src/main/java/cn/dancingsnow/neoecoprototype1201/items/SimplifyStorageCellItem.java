@@ -30,6 +30,8 @@ public class SimplifyStorageCellItem extends ECOStorageCellItem {
 
     /** 1 KiB + 25% = 1280 bytes. */
     public static final long BYTES_1K = (1L << 10) * 5 / 4;
+    /** The pigmee matrix's capacity, ported from the 1.21.1 line's {@code BYTES_2K5}. */
+    public static final long BYTES_2K5 = 2_560L;
     /** 16 KiB + 25% = 20480 bytes. */
     public static final long BYTES_16K = (1L << 14) * 5 / 4;
     /** 64 KiB + 25% = 81920 bytes. */

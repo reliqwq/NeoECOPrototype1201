@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "neoecoprototype1201:grette_cut_crystal_block"
-  },
-  "result": "neoecoprototype1201:grette_chiseled_crystal_block",
-  "count": 1
-}

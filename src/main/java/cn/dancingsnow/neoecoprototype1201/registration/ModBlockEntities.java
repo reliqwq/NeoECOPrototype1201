@@ -251,6 +251,14 @@ public final class ModBlockEntities {
                     type, pos, state, SimplifyStonecuttingAssemblerBlockEntity.Family.EC9),
             () -> ModRegistration.EC9_PROCESSOR_ASSEMBLER_BLOCK.get());
 
+    /** The pigmee half of the family: same class, {@code Family.PIGMEE}, pink screen, no upgrades. */
+    public static final RegistryObject<BlockEntityType<SimplifyStonecuttingAssemblerBlockEntity>>
+            PIGMEE_ASSEMBLER = registerType("pigmee_processor_assembler",
+            SimplifyStonecuttingAssemblerBlockEntity.class,
+            (type, pos, state) -> new SimplifyStonecuttingAssemblerBlockEntity(
+                    type, pos, state, SimplifyStonecuttingAssemblerBlockEntity.Family.PIGMEE),
+            () -> ModRegistration.PIGMEE_ASSEMBLER_BLOCK.get());
+
     // ============================ L1 computation ============================
 
     /**

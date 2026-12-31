@@ -1,8 +1,6 @@
 {
   "parent": "minecraft:block/slab_top",
   "textures": {
-    "top": "neoecoprototype1201:block/grette_cut_crystal_block",
-    "bottom": "neoecoprototype1201:block/grette_cut_crystal_block",
-    "side": "neoecoprototype1201:block/grette_chiseled_crystal_block_side"
+    "top": "neoecoprototype1201:block/grette_chiseled_crystal_block_side",    "bottom": "neoecoprototype1201:block/grette_chiseled_crystal_block_side",    "side": "neoecoprototype1201:block/grette_chiseled_crystal_block_side"
   }
 }

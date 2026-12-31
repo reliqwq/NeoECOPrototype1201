@@ -1,0 +1,8 @@
+{
+  "parent": "neoecoprototype1201:block/stonecutting_assembler",
+  "render_type": "cutout",
+  "textures": {
+    "particle": "neoecoprototype1201:block/pigmee_processor_assembler",
+    "base": "neoecoprototype1201:block/pigmee_processor_assembler"
+  }
+}

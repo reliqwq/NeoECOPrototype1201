@@ -68,9 +68,9 @@ public final class NeoECOPrototypeServerConfig {
         builder.pop();
         builder.push("processor_assembler");
         DERIVE_PROCESSOR_RECIPES_FROM_INSCRIBER = builder
-                .comment("Whether EC9 accepts recipes derived from AE2 inscriber recipes. Default: true.",
+                .comment("Whether the processor assembler accepts recipes derived from AE2 inscriber recipes. Default: true.",
                         "Changes apply after restarting the server.",
-                        "EC9 是否接受从 AE2 压印器配方推导的配方。默认 true。",
+                        "处理器装配室是否接受从 AE2 压印器配方推导的配方。默认 true。",
                         "改动后请重启服务端生效。")
                 .define("derive_processor_recipes_from_inscriber", true);
         DISABLED_PROCESSOR_RECIPES = builder
